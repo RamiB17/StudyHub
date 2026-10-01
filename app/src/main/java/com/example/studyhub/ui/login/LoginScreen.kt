@@ -10,6 +10,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,7 +40,7 @@ fun LoginScreen() {
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = stringResource(R.string.welcomeback),
+            text = stringResource(R.string.welcome_back),
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -59,7 +60,9 @@ fun LoginScreen() {
             isError = emailError,
             supportingText = {
                 if (emailError) {
-                    Text("Please enter a valid email address")
+                    Text(
+                        text = stringResource(R.string.invalid_email)
+                    )
                 }
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
@@ -85,7 +88,9 @@ fun LoginScreen() {
             isError = passwordError,
             supportingText = {
                 if (passwordError) {
-                    Text("Please enter your password")
+                    Text(
+                        text = stringResource(R.string.invalid_password)
+                    )
                 }
             },
             modifier = Modifier
@@ -110,11 +115,20 @@ fun LoginScreen() {
                 text = stringResource(R.string.login)
             )
         }
+        TextButton(
+            onClick = {
+                //TODO: navigate to create screen
+            }
+        ) {
+            Text(
+                text = stringResource(R.string.no_account),
+            )
+        }
     }
 }
 
 fun invalidEmail(email: String): Boolean {
-    return !EMAIL_ADDRESS
+    return email.isEmpty() || !EMAIL_ADDRESS
         .matcher(email)
         .matches()
 }

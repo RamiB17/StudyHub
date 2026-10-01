@@ -1,7 +1,21 @@
 <resources>
     <string name="app_name">StudyHub</string>
+
     <string name="email">Email</string>
+    <string name="name">Name</string>
+    <string name="student_number">Student Number</string>
     <string name="password">Password</string>
     <string name="login">Login</string>
-    <string name="welcomeback">Welcome back to Study Hub</string>
+    <string name="confirm_password">Confirm Password</string>
+
+    <string name="welcome_back">Welcome back to Study Hub</string>
+    <string name="create_account">Create your Study Hub Account</string>
+    <string name="no_account">No account? Register here</string>
+    
+    <string name="invalid_email">Please enter a valid email address</string>
+    <string name="invalid_password">Please enter your password</string>
+    <string name="invalid_password_creation">Password must be at least 6 chars long</string>
+    <string name="not_matching_password">Password must match</string>
+    <string name="invalid_name">Please enter your name</string>
+    <string name="invalid_student_number">Please enter a valid student number (9 numbers)</string>
 </resources>

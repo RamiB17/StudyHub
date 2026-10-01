@@ -1,0 +1,270 @@
+package com.example.studyhub.ui.login
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.studyhub.R
+
+@Composable
+fun CreateAccountScreen() {
+    var name by remember { mutableStateOf("") }
+    var studentNumber by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+
+    var nameError by remember { mutableStateOf(false) }
+    var studentNumberError by remember { mutableStateOf(false) }
+    var emailError by remember { mutableStateOf(false) }
+    var passwordError by remember { mutableStateOf(false) }
+    var confirmPasswordError by remember { mutableStateOf(false) }
+
+    var nameFocused by remember { mutableStateOf(false) }
+    var studentNumberFocused by remember { mutableStateOf(false) }
+    var emailFocused by remember { mutableStateOf(false) }
+    var passwordFocused by remember { mutableStateOf(false) }
+    var confirmPasswordFocused by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = stringResource(R.string.create_account),
+            fontSize = 28.sp,
+            fontWeight = FontWeight.Bold
+        )
+
+        // Name
+        OutlinedTextField(
+            value = name,
+            onValueChange = {
+                name = it
+                nameError = false
+            },
+            label = {
+                Text(
+                    text = stringResource(R.string.name)
+                )
+            },
+            singleLine = true,
+            isError = nameError,
+            supportingText = {
+                if (nameError) {
+                    Text(
+                        text = stringResource(R.string.invalid_name)
+                    )
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .onFocusChanged { state ->
+                    if (state.isFocused) {
+                        nameFocused = true
+                    } else if (nameFocused) {
+                        nameError = name.isBlank()
+                    }
+                }
+        )
+
+        // Student Number
+        OutlinedTextField(
+            value = studentNumber,
+            onValueChange = {
+                studentNumber = it
+                studentNumberError = false
+            },
+            label = {
+                Text(
+                    text = stringResource(R.string.student_number)
+                )
+            },
+            singleLine = true,
+            isError = studentNumberError,
+            supportingText = {
+                if (studentNumberError) {
+                    Text(
+                        text = stringResource(R.string.invalid_student_number)
+                    )
+                }
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .onFocusChanged { state ->
+                    if (state.isFocused) {
+                        studentNumberFocused = true
+                    } else if (studentNumberFocused) {
+                        studentNumberError = invalidStudentNumber(studentNumber)
+                    }
+                }
+        )
+
+        // Email
+        OutlinedTextField(
+            value = email,
+            onValueChange = {
+                email = it
+                emailError = false
+            },
+            label = {
+                Text(
+                    text = stringResource(R.string.email)
+                )
+            },
+            singleLine = true,
+            isError = emailError,
+            supportingText = {
+                if (emailError) {
+                    Text(text = stringResource(R.string.invalid_email))
+                }
+            },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Email
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+                .onFocusChanged { state ->
+                    if (state.isFocused) {
+                        emailFocused = true
+                    } else if (emailFocused) {
+                        emailError = invalidEmail(email)
+                    }
+                }
+        )
+
+        // Password
+        OutlinedTextField(
+            value = password,
+            onValueChange = {
+                password = it
+                passwordError = false
+            },
+            label = {
+                Text(
+                    text = stringResource(R.string.password)
+                )
+            },
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+            isError = passwordError,
+            supportingText = {
+                if (passwordError) {
+                    Text(
+                        text = stringResource(
+                            R.string.invalid_password_creation
+                        )
+                    )
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .onFocusChanged { state ->
+                    if (state.isFocused) {
+                        passwordFocused = true
+                    } else if (passwordFocused) {
+                        passwordError = password.length < 6
+                    }
+                }
+        )
+
+        // Confirm Password
+        OutlinedTextField(
+            value = confirmPassword,
+            onValueChange = {
+                confirmPassword = it
+                confirmPasswordError = false
+            },
+            label = {
+                Text(text = stringResource(R.string.confirm_password))
+            },
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+            isError = confirmPasswordError,
+            supportingText = {
+                if (confirmPasswordError) {
+                    Text(
+                        text = stringResource(
+                            R.string.not_matching_password
+                        )
+                    )
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+                .onFocusChanged { state ->
+                    if (state.isFocused) {
+                        confirmPasswordFocused = true
+                    } else if (confirmPasswordFocused) {
+                        confirmPasswordError =
+                            confirmPassword != password || confirmPassword.isBlank()
+                    }
+                }
+        )
+
+        // Create Account
+        Button(
+            onClick = {
+                nameError = name.isBlank()
+                studentNumberError = invalidStudentNumber(studentNumber)
+                emailError = invalidEmail(email)
+                passwordError = password.length < 6
+                confirmPasswordError =
+                    confirmPassword != password || confirmPassword.isBlank()
+
+                if (
+                    !nameError &&
+                    !studentNumberError &&
+                    !emailError &&
+                    !passwordError &&
+                    !confirmPasswordError
+                ) {
+                    //TODO: create account in db
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.create_account)
+            )
+        }
+    }
+}
+
+
+fun invalidStudentNumber(studentNumber: String): Boolean {
+    return studentNumber.length != 9 ||
+            !studentNumber.all {
+                it.isDigit()
+            }
+}
