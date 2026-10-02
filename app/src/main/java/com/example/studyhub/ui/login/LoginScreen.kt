@@ -27,7 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.example.studyhub.R
 
 @Composable
-fun LoginScreen() {
+fun LoginScreen(onNavigateToCreate: () -> Unit) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var emailError by remember { mutableStateOf(false) }
@@ -117,7 +117,7 @@ fun LoginScreen() {
         }
         TextButton(
             onClick = {
-                //TODO: navigate to create screen
+                onNavigateToCreate()
             }
         ) {
             Text(
