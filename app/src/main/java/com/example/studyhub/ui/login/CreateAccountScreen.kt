@@ -13,6 +13,7 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -20,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -30,15 +32,26 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.studyhub.R
+import com.example.studyhub.data.FirebaseAuthRepository
+import com.example.studyhub.models.UserRole
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreateAccountScreen(onNavigateBack: () -> Unit) {
+fun CreateAccountScreen(
+    onNavigateBack: () -> Unit,
+    onAccountCreated: () -> Unit = onNavigateBack,
+    repository: FirebaseAuthRepository = remember { FirebaseAuthRepository() }
+) {
+    val scope = rememberCoroutineScope()
+
     var name by remember { mutableStateOf("") }
     var studentNumber by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
+
+    var registrationError by remember { mutableStateOf<String?>(null) }
 
     var nameError by remember { mutableStateOf(false) }
     var studentNumberError by remember { mutableStateOf(false) }
@@ -258,9 +271,18 @@ fun CreateAccountScreen(onNavigateBack: () -> Unit) {
                     }
             )
 
+            if (registrationError != null) {
+                Text(
+                    text = registrationError!!,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+
             // Create Account
             Button(
                 onClick = {
+                    registrationError = null
                     nameError = name.isBlank()
                     studentNumberError = invalidStudentNumber(studentNumber)
                     emailError = invalidEmail(email)
@@ -275,7 +297,24 @@ fun CreateAccountScreen(onNavigateBack: () -> Unit) {
                         !passwordError &&
                         !confirmPasswordError
                     ) {
-                        //TODO: create account in db
+                        scope.launch {
+                            val result = repository.register(
+                                name = name,
+                                studentNumber = studentNumber,
+                                email = email,
+                                password = password,
+                                role = UserRole.STUDENT //TODO: might need to make an input for what kind of account you can create
+                            )
+
+                            result
+                                .onSuccess {
+                                    onAccountCreated()
+                                }
+                                .onFailure {
+                                    registrationError = it.message
+                                        ?: "Unable to create account"
+                                }
+                        }
                     }
                 },
                 modifier = Modifier

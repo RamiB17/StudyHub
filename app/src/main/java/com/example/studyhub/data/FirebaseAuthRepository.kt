@@ -1,0 +1,119 @@
+package com.example.studyhub.data
+
+import com.example.studyhub.models.User
+import com.example.studyhub.models.UserRole
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.tasks.await
+
+class FirebaseAuthRepository(
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
+    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
+) {
+    private val users = firestore.collection("users")
+    private val studentNumbers = firestore.collection("studentNumbers")
+
+    suspend fun register(
+        name: String,
+        studentNumber: String,
+        email: String,
+        password: String,
+        role: UserRole
+    ): Result<User> {
+        return try {
+            if (studentNumbers.document(studentNumber).get().await().exists()) {
+                return Result.failure(Exception("Student number already exists"))
+            }
+
+            val authResult = auth.createUserWithEmailAndPassword(
+                email.trim(),
+                password
+            ).await()
+
+            val firebaseUser = authResult.user
+                ?: return Result.failure(Exception("Account creation failed"))
+
+            val uid = firebaseUser.uid
+
+            val userData = mapOf(
+                "name" to name.trim(),
+                "studentNumber" to studentNumber,
+                "email" to email.trim(),
+                "role" to role.name,
+                "isEnabled" to true
+            )
+
+            val studentNumberData = mapOf(
+                "uid" to uid,
+                "email" to email.trim()
+            )
+
+            firestore.runBatch { batch ->
+                batch.set(users.document(uid), userData)
+                batch.set(studentNumbers.document(studentNumber), studentNumberData)
+            }.await()
+
+            Result.success(
+                User(
+                    id = uid,
+                    name = name.trim(),
+                    studentNumber = studentNumber,
+                    email = email.trim(),
+                    password = password,
+                    role = role
+                )
+            )
+        } catch (exception: Exception) {
+            auth.currentUser?.delete()
+            Result.failure(exception)
+        }
+    }
+
+    suspend fun login(
+        email: String,
+        password: String
+    ): Result<User> {
+        return try {
+            auth.signInWithEmailAndPassword(email, password).await()
+
+            val firebaseUser = auth.currentUser
+                ?: return Result.failure(Exception("Login failed"))
+
+            val userDocument = users
+                .document(firebaseUser.uid)
+                .get()
+                .await()
+
+            if (!userDocument.exists()) {
+                auth.signOut()
+                return Result.failure(Exception("User profile not found"))
+            }
+
+            val isEnabled = userDocument.getBoolean("isEnabled") ?: false
+            if (!isEnabled) {
+                auth.signOut()
+                return Result.failure(Exception("This account is disabled"))
+            }
+
+            val roleName = userDocument.getString("role")
+                ?: return Result.failure(Exception("User role not found"))
+
+            val user = User(
+                id = firebaseUser.uid,
+                name = userDocument.getString("name").orEmpty(),
+                studentNumber = userDocument.getString("studentNumber").orEmpty(),
+                email = userDocument.getString("email").orEmpty(),
+                role = UserRole.valueOf(roleName),
+                isEnabled = isEnabled
+            )
+
+            Result.success(user)
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+    fun signOut() {
+        auth.signOut()
+    }
+}
