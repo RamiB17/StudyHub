@@ -59,7 +59,6 @@ class FirebaseAuthRepository(
                     name = name.trim(),
                     studentNumber = studentNumber,
                     email = email.trim(),
-                    password = password,
                     role = role
                 )
             )
