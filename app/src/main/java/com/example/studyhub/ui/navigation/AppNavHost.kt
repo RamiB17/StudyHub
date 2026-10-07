@@ -5,6 +5,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.example.studyhub.models.UserRole
+import com.example.studyhub.ui.home.AdminHomeScreen
 import com.example.studyhub.ui.home.HomeScreen
 import com.example.studyhub.ui.login.CreateAccountScreen
 import com.example.studyhub.ui.login.LoginScreen
@@ -20,7 +22,7 @@ object CreateAccountRoute
 data class HomeScreenRoute(val userId: String)
 
 @Serializable
-data class AdminHomeScreenRoute(val userId: String)
+object AdminHomeScreenRoute
 
 
 @Composable
@@ -39,7 +41,12 @@ fun AppNavHost() {
                     }
                 },
                 onLoginSuccess = { user ->
-                    navController.navigate(HomeScreenRoute(user.id)) {
+                    val destination = when (user.role) {
+                        UserRole.ADMIN -> AdminHomeScreenRoute
+                        UserRole.STUDENT -> HomeScreenRoute(user.id)
+                        UserRole.GROUP_LEADER -> HomeScreenRoute(user.id)
+                    }
+                    navController.navigate(destination) {
                         popUpTo(LoginRoute) { inclusive = true }
                         launchSingleTop = true
                     }
@@ -56,6 +63,10 @@ fun AppNavHost() {
         composable<HomeScreenRoute> { backStackEntry ->
             val route = backStackEntry.toRoute<HomeScreenRoute>()
             HomeScreen(userId = route.userId)
+        }
+
+        composable<AdminHomeScreenRoute> {
+            AdminHomeScreen()
         }
     }
 }

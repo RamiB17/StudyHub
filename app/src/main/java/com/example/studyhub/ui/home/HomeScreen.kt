@@ -43,12 +43,7 @@ fun HomeScreen(
 
             is UserUiState.Success -> {
                 val user = state.user
-
-                if (user.role.name == "ADMIN") {
-                    AdminHomeScreen(user)
-                } else {
-                    Text("Welcome ${user.name} ! You are logged in as `${user.role.name}`.")
-                }
+                Text("Welcome ${user.name} ! You are logged in as `${user.role.name}`.")
             }
         }
 
