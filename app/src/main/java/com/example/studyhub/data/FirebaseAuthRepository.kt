@@ -112,6 +112,31 @@ class FirebaseAuthRepository(
         }
     }
 
+    suspend fun getUser(userId: String): Result<User> {
+        return try {
+            val userDocument = users.document(userId).get().await()
+            if (!userDocument.exists()) {
+                return Result.failure(Exception("User profile not found"))
+            }
+
+            val roleName = userDocument.getString("role")
+                ?: return Result.failure(Exception("User role not found"))
+
+            Result.success(
+                User(
+                    id = userId,
+                    name = userDocument.getString("name").orEmpty(),
+                    studentNumber = userDocument.getString("studentNumber").orEmpty(),
+                    email = userDocument.getString("email").orEmpty(),
+                    role = UserRole.valueOf(roleName),
+                    isEnabled = userDocument.getBoolean("isEnabled") ?: false
+                )
+            )
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
     fun signOut() {
         auth.signOut()
     }

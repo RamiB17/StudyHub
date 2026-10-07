@@ -1,11 +1,14 @@
 package com.example.studyhub.models
 
+import kotlinx.serialization.Serializable
+
 private val studentPermissions = setOf<Permission>(
     Permission.MANAGE_OWN_COURSES,
     Permission.MANAGE_OWN_ASSIGNMENTS,
     Permission.REQUEST_JOIN_GROUP
 )
 
+@Serializable
 enum class UserRole(val permissions: Set<Permission>) {
     STUDENT(
         permissions = studentPermissions

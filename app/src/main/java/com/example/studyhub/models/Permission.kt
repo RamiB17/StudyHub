@@ -1,5 +1,8 @@
 package com.example.studyhub.models
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 enum class Permission {
     MANAGE_OWN_COURSES,
     MANAGE_OWN_ASSIGNMENTS,
