@@ -137,6 +137,35 @@ class FirebaseAuthRepository(
         }
     }
 
+    suspend fun getListOfUsers(): Result<List<User>> {
+        return try {
+            val userSnapshot = users.get().await()
+
+            val userList = userSnapshot.documents.mapNotNull { document ->
+                val role = try {
+                    UserRole.valueOf(document.getString("role") ?: "")
+                } catch (_: IllegalArgumentException) {
+                    UserRole.STUDENT
+                }
+
+                User(
+                    id = document.id,
+                    name = document.getString("name").orEmpty(),
+                    studentNumber = document.getString("studentNumber").orEmpty(),
+                    email = document.getString("email").orEmpty(),
+                    role = role,
+                    isEnabled = document.getBoolean("isEnabled") ?: true
+                )
+            }
+
+            Result.success(
+                userList
+            )
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
     fun signOut() {
         auth.signOut()
     }

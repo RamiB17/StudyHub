@@ -2,12 +2,14 @@ package com.example.studyhub.ui.home
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.example.studyhub.models.User
 
 @Composable
 fun AdminHomeScreen(
-    userId: String
+    user: User
 ) {
-    //TODO: need to add view model to get the user's data
-    Text("Welcome to the administration page ")
 
+    Text("Welcome admin")
+    //TODO: Fetch students
+    //TODO: List of students
 }
