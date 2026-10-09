@@ -17,6 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import com.example.studyhub.models.UserRole
 
 @Composable
 fun AdminHomeScreen(
@@ -47,11 +50,44 @@ fun AdminHomeScreen(
                 }
 
                 is AdminHomeUiState.Success -> {
-                    Text("Welcome admin. Here is a list of students")
-                    //TODO: Display list of users
-                    // UserList(users = state.users)
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp)
+
+                    ) {
+                        item {
+                            Text(text = "Welcome admin! You are logged in as \"admin\".")
+                            Text("List of users")
+                        }
+
+                        if (state.users.isEmpty()) {
+                            item {
+                                Text("No users found")
+                            }
+                        }
+                        items(state.users) { user ->
+                            var role = "Student"
+
+                            if (user.role == UserRole.ADMIN) {
+                                role = "Admin"
+                            } else if (user.role == UserRole.GROUP_LEADER) {
+                                role = "Study group leader"
+                            }
+
+                            Column(
+                                modifier = Modifier.padding(bottom = 16.dp)
+                            ) {
+                                Text("Name: ${user.name}")
+                                Text("Student number ${user.studentNumber}")
+                                Text("Email ${user.email}")
+                                Text("Role ${user.role}")
+                            }
+
+                            }
+                        }
+                    }
                 }
             }
-        }
     }
 }
