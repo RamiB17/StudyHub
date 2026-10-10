@@ -50,6 +50,7 @@ fun AdminHomeScreen(
                 }
 
                 is AdminHomeUiState.Success -> {
+                    Text("Welcome admin. Here is a list of students")
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
