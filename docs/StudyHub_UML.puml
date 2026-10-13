@@ -1,0 +1,38 @@
+@startuml StudyHub_UML
+' Package com.example.studyhub.models
+skinparam classAttributeIconSize 0
+
+class User <<data class>> {
+  + id : String
+  + name : String
+  + studentNumber : String
+  + email : String
+  + role : UserRole
+  + isEnabled : Boolean = true
+  + hasPermission(permission : Permission) : Boolean
+}
+
+enum UserRole {
+  STUDENT
+  GROUP_LEADER
+  ADMIN
+  --
+  + permissions : Set<Permission>
+}
+
+enum Permission {
+  MANAGE_OWN_COURSES
+  MANAGE_OWN_ASSIGNMENTS
+  REQUEST_JOIN_GROUP
+  CREATE_STUDY_GROUP
+  MANAGE_GROUP_MEMBERS
+  MANAGE_CATEGORIES
+  VIEW_USERS
+  ENABLE_DISABLE_ACCOUNT
+  MODERATE_GROUPS
+}
+
+User "*" --> "1" UserRole : role
+UserRole "*" --> "1..*" Permission : permissions
+User ..> Permission : uses
+@enduml
