@@ -45,7 +45,7 @@ fun CreateAccountScreen(
 ) {
     val scope = rememberCoroutineScope()
 
-    var name by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
     var studentNumber by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -53,13 +53,13 @@ fun CreateAccountScreen(
 
     var registrationError by remember { mutableStateOf<String?>(null) }
 
-    var nameError by remember { mutableStateOf(false) }
+    var usernameError by remember { mutableStateOf(false) }
     var studentNumberError by remember { mutableStateOf(false) }
     var emailError by remember { mutableStateOf(false) }
     var passwordError by remember { mutableStateOf(false) }
     var confirmPasswordError by remember { mutableStateOf(false) }
 
-    var nameFocused by remember { mutableStateOf(false) }
+    var usernameFocused by remember { mutableStateOf(false) }
     var studentNumberFocused by remember { mutableStateOf(false) }
     var emailFocused by remember { mutableStateOf(false) }
     var passwordFocused by remember { mutableStateOf(false) }
@@ -97,24 +97,24 @@ fun CreateAccountScreen(
                 fontWeight = FontWeight.Bold
             )
 
-            // Name
+            // Username
             OutlinedTextField(
-                value = name,
+                value = username,
                 onValueChange = {
-                    name = it
-                    nameError = false
+                    username = it
+                    usernameError = false
                 },
                 label = {
                     Text(
-                        text = stringResource(R.string.name)
+                        text = stringResource(R.string.username)
                     )
                 },
                 singleLine = true,
-                isError = nameError,
+                isError = usernameError,
                 supportingText = {
-                    if (nameError) {
+                    if (usernameError) {
                         Text(
-                            text = stringResource(R.string.invalid_name)
+                            text = stringResource(R.string.invalid_username)
                         )
                     }
                 },
@@ -123,9 +123,9 @@ fun CreateAccountScreen(
                     .padding(top = 16.dp)
                     .onFocusChanged { state ->
                         if (state.isFocused) {
-                            nameFocused = true
-                        } else if (nameFocused) {
-                            nameError = name.isBlank()
+                            usernameFocused = true
+                        } else if (usernameFocused) {
+                            usernameError = username.isBlank()
                         }
                     }
             )
@@ -283,7 +283,7 @@ fun CreateAccountScreen(
             Button(
                 onClick = {
                     registrationError = null
-                    nameError = name.isBlank()
+                    usernameError = username.isBlank()
                     studentNumberError = invalidStudentNumber(studentNumber)
                     emailError = invalidEmail(email)
                     passwordError = password.length < 6
@@ -291,7 +291,7 @@ fun CreateAccountScreen(
                         confirmPassword != password || confirmPassword.isBlank()
 
                     if (
-                        !nameError &&
+                        !usernameError &&
                         !studentNumberError &&
                         !emailError &&
                         !passwordError &&
@@ -299,7 +299,7 @@ fun CreateAccountScreen(
                     ) {
                         scope.launch {
                             val result = repository.register(
-                                name = name,
+                                username = username,
                                 studentNumber = studentNumber,
                                 email = email,
                                 password = password,

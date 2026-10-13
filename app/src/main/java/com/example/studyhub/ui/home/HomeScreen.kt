@@ -43,7 +43,7 @@ fun HomeScreen(
 
             is UserUiState.Success -> {
                 val user = state.user
-                Text("Welcome ${user.name} ! You are logged in as `${user.role.name}`.")
+                Text("Welcome ${user.username} ! You are logged in as `${user.role.name}`.")
             }
         }
 

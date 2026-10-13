@@ -11,18 +11,18 @@ class FirebaseAuthRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
     private val users = firestore.collection("users")
-    private val names = firestore.collection("names")
+    private val usernames = firestore.collection("usernames")
     suspend fun register(
-        name: String,
+        username: String,
         studentNumber: String,
         email: String,
         password: String,
         role: UserRole
     ): Result<User> {
         return try {
-            val normalizedName = name.trim().lowercase()
-            if (names.document(normalizedName).get().await().exists()) {
-                return Result.failure(Exception("Name already exists"))
+            val normalizedUsername = username.trim().lowercase()
+            if (usernames.document(normalizedUsername).get().await().exists()) {
+                return Result.failure(Exception("Username already exists"))
             }
 
             val authResult = auth.createUserWithEmailAndPassword(
@@ -36,26 +36,26 @@ class FirebaseAuthRepository(
             val uid = firebaseUser.uid
 
             val userData = mapOf(
-                "name" to normalizedName,
+                "username" to normalizedUsername,
                 "email" to email.trim(),
                 "role" to role.name,
                 "isEnabled" to true
             )
 
-            val nameData = mapOf(
+            val usernameData = mapOf(
                 "uid" to uid,
                 "email" to email.trim()
             )
 
             firestore.runBatch { batch ->
                 batch.set(users.document(uid), userData)
-                batch.set(names.document(normalizedName), nameData)
+                batch.set(usernames.document(normalizedUsername), usernameData)
             }.await()
 
             Result.success(
                 User(
                     id = uid,
-                    name = normalizedName,
+                    username = normalizedUsername,
                     studentNumber = studentNumber,
                     email = email.trim(),
                     role = role
@@ -72,22 +72,22 @@ class FirebaseAuthRepository(
         password: String
     ): Result<User> {
         return try {
-            val normalizedName = username.trim().lowercase()
+            val normalizedUsername = username.trim().lowercase()
 
-            if (normalizedName.isBlank() || normalizedName.contains("/")) {
+            if (normalizedUsername.isBlank() || normalizedUsername.contains("/")) {
                 return Result.failure(Exception("Invalid username or password"))
             }
 
-            val nameDocument = names
-                .document(normalizedName)
+            val usernameDocument = usernames
+                .document(normalizedUsername)
                 .get()
                 .await()
 
-            if (!nameDocument.exists()) {
+            if (!usernameDocument.exists()) {
                 return Result.failure(Exception("Invalid username or password"))
             }
 
-            val email = nameDocument.getString("email")
+            val email = usernameDocument.getString("email")
                 ?: return Result.failure(
                     Exception("Invalid username or password")
                 )
@@ -118,7 +118,7 @@ class FirebaseAuthRepository(
 
             val user = User(
                 id = firebaseUser.uid,
-                name = userDocument.getString("name").orEmpty(),
+                username = userDocument.getString("username").orEmpty(),
                 studentNumber = userDocument.getString("studentNumber").orEmpty(),
                 email = userDocument.getString("email").orEmpty(),
                 role = UserRole.valueOf(roleName),
@@ -144,7 +144,7 @@ class FirebaseAuthRepository(
             Result.success(
                 User(
                     id = userId,
-                    name = userDocument.getString("name").orEmpty(),
+                    username = userDocument.getString("username").orEmpty(),
                     studentNumber = userDocument.getString("studentNumber").orEmpty(),
                     email = userDocument.getString("email").orEmpty(),
                     role = UserRole.valueOf(roleName),
@@ -169,7 +169,7 @@ class FirebaseAuthRepository(
 
                 User(
                     id = document.id,
-                    name = document.getString("name").orEmpty(),
+                    username = document.getString("username").orEmpty(),
                     studentNumber = document.getString("studentNumber").orEmpty(),
                     email = document.getString("email").orEmpty(),
                     role = role,

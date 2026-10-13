@@ -4,7 +4,7 @@ skinparam classAttributeIconSize 0
 
 class User <<data class>> {
   + id : String
-  + name : String
+  + username : String
   + studentNumber : String
   + email : String
   + role : UserRole
@@ -33,6 +33,6 @@ enum Permission {
 }
 
 User "*" --> "1" UserRole : role
-UserRole "*" --> "1..*" Permission : permissions
-User ..> Permission : uses
+UserRole "1" --> "1..*" Permission : permissions
+User ..> Permission : checks
 @enduml

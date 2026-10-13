@@ -141,7 +141,7 @@ fun UserCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "${user.name} (${user.studentNumber.takeIf { it.isNotEmpty() } ?: "N/A"})",
+                    text = "${user.username} (${user.studentNumber.takeIf { it.isNotEmpty() } ?: "N/A"})",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
