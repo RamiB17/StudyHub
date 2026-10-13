@@ -39,9 +39,9 @@ fun LoginScreen(
     repository: FirebaseAuthRepository = remember { FirebaseAuthRepository() }
 ) {
     val scope = rememberCoroutineScope()
-    var email by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var emailError by remember { mutableStateOf(false) }
+    var usernameError by remember { mutableStateOf(false) }
     var passwordError by remember { mutableStateOf(false) }
     var loginError by remember { mutableStateOf<String?>(null) }
 
@@ -58,33 +58,32 @@ fun LoginScreen(
         )
 
         OutlinedTextField(
-            value = email,
+            value = username,
             onValueChange = {
-                email = it
-                emailError = false
+                username = it
+                usernameError = false
                 loginError = null
             },
             label = {
                 Text(
-                    text = stringResource(R.string.email)
+                    text = stringResource(R.string.username)
                 )
             },
             singleLine = true,
-            isError = emailError,
+            isError = usernameError,
             supportingText = {
-                if (emailError) {
-                    Text(
-                        text = stringResource(R.string.invalid_email)
-                    )
+                if (usernameError) {
+                    Text(text = stringResource(R.string.invalid_username))
+
                 }
             },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp)
                 .onFocusChanged { state ->
-                    if (!state.isFocused && email.isNotEmpty()) {
-                        emailError = invalidEmail(email)
+                    if (!state.isFocused && username.isNotEmpty()) {
+                        usernameError = username.isBlank()
                     }
                 }
         )
@@ -93,6 +92,7 @@ fun LoginScreen(
             value = password,
             onValueChange = {
                 password = it
+                passwordError = false
                 loginError = null
             },
             label = {
@@ -126,12 +126,12 @@ fun LoginScreen(
             onClick = {
                 loginError = null
                 passwordError = password.isEmpty()
-                emailError = invalidEmail(email)
+                usernameError = username.isBlank()
 
-                if (!emailError && !passwordError) {
+                if (!usernameError && !passwordError) {
                     scope.launch {
                         val result = repository.login(
-                            email = email,
+                            username = username.trim(),
                             password = password
                         )
 

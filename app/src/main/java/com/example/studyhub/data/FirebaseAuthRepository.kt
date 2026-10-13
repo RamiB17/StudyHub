@@ -68,15 +68,29 @@ class FirebaseAuthRepository(
     }
 
     suspend fun login(
-        email: String,
+        username: String,
         password: String
     ): Result<User> {
         return try {
-            // TODO:
-            //  Here add the logic using names.document(username).get().await(),
-            //  which will return database object which contains the email -> .getString("email")
-            // make sure to  val normalizedName = name.trim().lowercase() to be able to find the document
-            // also add logic for if  names.document(username).get().await(), doesnt find anything we can show an error to the username / password are incorrect.
+            val normalizedName = username.trim().lowercase()
+
+            if (normalizedName.isBlank() || normalizedName.contains("/")) {
+                return Result.failure(Exception("Invalid username or password"))
+            }
+
+            val nameDocument = names
+                .document(normalizedName)
+                .get()
+                .await()
+
+            if (!nameDocument.exists()) {
+                return Result.failure(Exception("Invalid username or password"))
+            }
+
+            val email = nameDocument.getString("email")
+                ?: return Result.failure(
+                    Exception("Invalid username or password")
+                )
 
             auth.signInWithEmailAndPassword(email, password).await()
 
