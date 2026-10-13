@@ -11,8 +11,7 @@ class FirebaseAuthRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
     private val users = firestore.collection("users")
-    private val studentNumbers = firestore.collection("studentNumbers")
-
+    private val names = firestore.collection("names")
     suspend fun register(
         name: String,
         studentNumber: String,
@@ -21,8 +20,9 @@ class FirebaseAuthRepository(
         role: UserRole
     ): Result<User> {
         return try {
-            if (studentNumbers.document(studentNumber).get().await().exists()) {
-                return Result.failure(Exception("Student number already exists"))
+            val normalizedName = name.trim().lowercase()
+            if (names.document(normalizedName).get().await().exists()) {
+                return Result.failure(Exception("Name already exists"))
             }
 
             val authResult = auth.createUserWithEmailAndPassword(
@@ -36,27 +36,26 @@ class FirebaseAuthRepository(
             val uid = firebaseUser.uid
 
             val userData = mapOf(
-                "name" to name.trim(),
-                "studentNumber" to studentNumber,
+                "name" to normalizedName,
                 "email" to email.trim(),
                 "role" to role.name,
                 "isEnabled" to true
             )
 
-            val studentNumberData = mapOf(
+            val nameData = mapOf(
                 "uid" to uid,
                 "email" to email.trim()
             )
 
             firestore.runBatch { batch ->
                 batch.set(users.document(uid), userData)
-                batch.set(studentNumbers.document(studentNumber), studentNumberData)
+                batch.set(names.document(normalizedName), nameData)
             }.await()
 
             Result.success(
                 User(
                     id = uid,
-                    name = name.trim(),
+                    name = normalizedName,
                     studentNumber = studentNumber,
                     email = email.trim(),
                     role = role
@@ -73,6 +72,12 @@ class FirebaseAuthRepository(
         password: String
     ): Result<User> {
         return try {
+            // TODO:
+            //  Here add the logic using names.document(username).get().await(),
+            //  which will return database object which contains the email -> .getString("email")
+            // make sure to  val normalizedName = name.trim().lowercase() to be able to find the document
+            // also add logic for if  names.document(username).get().await(), doesnt find anything we can show an error to the username / password are incorrect.
+
             auth.signInWithEmailAndPassword(email, password).await()
 
             val firebaseUser = auth.currentUser
