@@ -1,15 +1,20 @@
+
 package com.example.studyhub.ui.login
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
@@ -51,6 +57,9 @@ fun CreateAccountScreen(
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
 
+    // Study Group Leader checkbox state
+    var isStudyGroupLeader by remember { mutableStateOf(false) }
+
     var registrationError by remember { mutableStateOf<String?>(null) }
 
     var usernameError by remember { mutableStateOf(false) }
@@ -69,9 +78,7 @@ fun CreateAccountScreen(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    Text(
-                        text = "Account Registration"
-                    )
+                    Text(text = "Account Registration")
                 },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -84,13 +91,16 @@ fun CreateAccountScreen(
             )
         }
     ) { innerPadding ->
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             verticalArrangement = Arrangement.Center
         ) {
+
             Text(
                 text = stringResource(R.string.create_account),
                 fontSize = 28.sp,
@@ -105,9 +115,7 @@ fun CreateAccountScreen(
                     usernameError = false
                 },
                 label = {
-                    Text(
-                        text = stringResource(R.string.username)
-                    )
+                    Text(text = stringResource(R.string.username))
                 },
                 singleLine = true,
                 isError = usernameError,
@@ -138,16 +146,16 @@ fun CreateAccountScreen(
                     studentNumberError = false
                 },
                 label = {
-                    Text(
-                        text = stringResource(R.string.student_number)
-                    )
+                    Text(text = stringResource(R.string.student_number))
                 },
                 singleLine = true,
                 isError = studentNumberError,
                 supportingText = {
                     if (studentNumberError) {
                         Text(
-                            text = stringResource(R.string.invalid_student_number)
+                            text = stringResource(
+                                R.string.invalid_student_number
+                            )
                         )
                     }
                 },
@@ -161,7 +169,8 @@ fun CreateAccountScreen(
                         if (state.isFocused) {
                             studentNumberFocused = true
                         } else if (studentNumberFocused) {
-                            studentNumberError = invalidStudentNumber(studentNumber)
+                            studentNumberError =
+                                invalidStudentNumber(studentNumber)
                         }
                     }
             )
@@ -174,15 +183,15 @@ fun CreateAccountScreen(
                     emailError = false
                 },
                 label = {
-                    Text(
-                        text = stringResource(R.string.email)
-                    )
+                    Text(text = stringResource(R.string.email))
                 },
                 singleLine = true,
                 isError = emailError,
                 supportingText = {
                     if (emailError) {
-                        Text(text = stringResource(R.string.invalid_email))
+                        Text(
+                            text = stringResource(R.string.invalid_email)
+                        )
                     }
                 },
                 keyboardOptions = KeyboardOptions(
@@ -208,9 +217,7 @@ fun CreateAccountScreen(
                     passwordError = false
                 },
                 label = {
-                    Text(
-                        text = stringResource(R.string.password)
-                    )
+                    Text(text = stringResource(R.string.password))
                 },
                 visualTransformation = PasswordVisualTransformation(),
                 singleLine = true,
@@ -244,7 +251,9 @@ fun CreateAccountScreen(
                     confirmPasswordError = false
                 },
                 label = {
-                    Text(text = stringResource(R.string.confirm_password))
+                    Text(
+                        text = stringResource(R.string.confirm_password)
+                    )
                 },
                 visualTransformation = PasswordVisualTransformation(),
                 singleLine = true,
@@ -266,11 +275,33 @@ fun CreateAccountScreen(
                             confirmPasswordFocused = true
                         } else if (confirmPasswordFocused) {
                             confirmPasswordError =
-                                confirmPassword != password || confirmPassword.isBlank()
+                                confirmPassword != password ||
+                                        confirmPassword.isBlank()
                         }
                     }
             )
 
+            // Study Group Leader Checkbox
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = isStudyGroupLeader,
+                    onCheckedChange = {
+                        isStudyGroupLeader = it
+                    }
+                )
+
+                Text(
+                    text = "Register as Study Group Leader",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
+
+            // Display registration errors
             if (registrationError != null) {
                 Text(
                     text = registrationError!!,
@@ -283,12 +314,15 @@ fun CreateAccountScreen(
             Button(
                 onClick = {
                     registrationError = null
+
                     usernameError = username.isBlank()
-                    studentNumberError = invalidStudentNumber(studentNumber)
+                    studentNumberError =
+                        invalidStudentNumber(studentNumber)
                     emailError = invalidEmail(email)
                     passwordError = password.length < 6
                     confirmPasswordError =
-                        confirmPassword != password || confirmPassword.isBlank()
+                        confirmPassword != password ||
+                                confirmPassword.isBlank()
 
                     if (
                         !usernameError &&
@@ -297,13 +331,21 @@ fun CreateAccountScreen(
                         !passwordError &&
                         !confirmPasswordError
                     ) {
+
+                        // Determine account role
+                        val selectedRole = if (isStudyGroupLeader) {
+                            UserRole.GROUP_LEADER
+                        } else {
+                            UserRole.STUDENT
+                        }
+
                         scope.launch {
                             val result = repository.register(
                                 username = username,
                                 studentNumber = studentNumber,
                                 email = email,
                                 password = password,
-                                role = UserRole.STUDENT //TODO: might need to make an input for what kind of account you can create
+                                role = selectedRole
                             )
 
                             result
@@ -311,8 +353,9 @@ fun CreateAccountScreen(
                                     onAccountCreated()
                                 }
                                 .onFailure {
-                                    registrationError = it.message
-                                        ?: "Unable to create account"
+                                    registrationError =
+                                        it.message
+                                            ?: "Unable to create account"
                                 }
                         }
                     }
@@ -329,10 +372,8 @@ fun CreateAccountScreen(
     }
 }
 
-
+// Student number validation
 fun invalidStudentNumber(studentNumber: String): Boolean {
     return studentNumber.length != 9 ||
-            !studentNumber.all {
-                it.isDigit()
-            }
+            !studentNumber.all { it.isDigit() }
 }
