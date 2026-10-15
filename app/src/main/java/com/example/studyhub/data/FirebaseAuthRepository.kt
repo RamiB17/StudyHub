@@ -37,6 +37,7 @@ class FirebaseAuthRepository(
 
             val userData = mapOf(
                 "username" to normalizedUsername,
+                "studentNumber" to studentNumber,
                 "email" to email.trim(),
                 "role" to role.name,
                 "isEnabled" to true

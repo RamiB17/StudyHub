@@ -106,7 +106,7 @@ fun AdminHomeScreen(
                             UserCard(
                                 user = user,
                                 role = role,
-                                modifier = Modifier.padding(bottom = 12.dp)
+                                modifier = Modifier.padding(bottom = 4.dp)
                             )
                         }
                     }
@@ -157,7 +157,11 @@ fun UserCard(
 
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = if (user.role == UserRole.ADMIN) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.primaryContainer
+                color = when (user.role) {
+                    UserRole.ADMIN -> MaterialTheme.colorScheme.tertiaryContainer
+                    UserRole.STUDENT -> MaterialTheme.colorScheme.primaryContainer
+                    UserRole.GROUP_LEADER -> MaterialTheme.colorScheme.secondaryContainer
+                }
             ) {
                 Text(
                     text = role,

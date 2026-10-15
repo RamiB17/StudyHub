@@ -1,4 +1,3 @@
-
 package com.example.studyhub.ui.login
 
 import androidx.compose.foundation.layout.Arrangement
@@ -8,8 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
@@ -41,6 +40,7 @@ import com.example.studyhub.R
 import com.example.studyhub.data.FirebaseAuthRepository
 import com.example.studyhub.models.UserRole
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -52,7 +52,6 @@ fun CreateAccountScreen(
     val scope = rememberCoroutineScope()
 
     var username by remember { mutableStateOf("") }
-    var studentNumber by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
@@ -63,13 +62,11 @@ fun CreateAccountScreen(
     var registrationError by remember { mutableStateOf<String?>(null) }
 
     var usernameError by remember { mutableStateOf(false) }
-    var studentNumberError by remember { mutableStateOf(false) }
     var emailError by remember { mutableStateOf(false) }
     var passwordError by remember { mutableStateOf(false) }
     var confirmPasswordError by remember { mutableStateOf(false) }
 
     var usernameFocused by remember { mutableStateOf(false) }
-    var studentNumberFocused by remember { mutableStateOf(false) }
     var emailFocused by remember { mutableStateOf(false) }
     var passwordFocused by remember { mutableStateOf(false) }
     var confirmPasswordFocused by remember { mutableStateOf(false) }
@@ -134,43 +131,6 @@ fun CreateAccountScreen(
                             usernameFocused = true
                         } else if (usernameFocused) {
                             usernameError = username.isBlank()
-                        }
-                    }
-            )
-
-            // Student Number
-            OutlinedTextField(
-                value = studentNumber,
-                onValueChange = {
-                    studentNumber = it
-                    studentNumberError = false
-                },
-                label = {
-                    Text(text = stringResource(R.string.student_number))
-                },
-                singleLine = true,
-                isError = studentNumberError,
-                supportingText = {
-                    if (studentNumberError) {
-                        Text(
-                            text = stringResource(
-                                R.string.invalid_student_number
-                            )
-                        )
-                    }
-                },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp)
-                    .onFocusChanged { state ->
-                        if (state.isFocused) {
-                            studentNumberFocused = true
-                        } else if (studentNumberFocused) {
-                            studentNumberError =
-                                invalidStudentNumber(studentNumber)
                         }
                     }
             )
@@ -316,8 +276,6 @@ fun CreateAccountScreen(
                     registrationError = null
 
                     usernameError = username.isBlank()
-                    studentNumberError =
-                        invalidStudentNumber(studentNumber)
                     emailError = invalidEmail(email)
                     passwordError = password.length < 6
                     confirmPasswordError =
@@ -326,7 +284,6 @@ fun CreateAccountScreen(
 
                     if (
                         !usernameError &&
-                        !studentNumberError &&
                         !emailError &&
                         !passwordError &&
                         !confirmPasswordError
@@ -342,7 +299,7 @@ fun CreateAccountScreen(
                         scope.launch {
                             val result = repository.register(
                                 username = username,
-                                studentNumber = studentNumber,
+                                studentNumber = generateStudentNumber(),
                                 email = email,
                                 password = password,
                                 role = selectedRole
@@ -372,8 +329,12 @@ fun CreateAccountScreen(
     }
 }
 
-// Student number validation
-fun invalidStudentNumber(studentNumber: String): Boolean {
-    return studentNumber.length != 9 ||
-            !studentNumber.all { it.isDigit() }
+fun generateStudentNumber(): String {
+    return (System.currentTimeMillis() % 1_000_000)
+        .toString()
+        .padStart(6, '0') +
+            (UUID.randomUUID().hashCode().toUInt().toLong() % 1000)
+                .toString()
+                .padStart(3, '0')
 }
+
