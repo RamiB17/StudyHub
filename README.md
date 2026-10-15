@@ -9,3 +9,9 @@
 | Rami Badran | 300475926 | RamiB17  |
 | Ismael Abed Ali | 300471260 | ismaelabd  |
 | Ibrahima Badiane | 300380670 | Ibrahim-44|
+
+## Github Repository
+
+https://github.com/SEG2105-Garzon-uOttawa/seg2105f26-group_81_project
+
+You can find our UML code (.puml) in /docs/StudyHub_UML.puml
