@@ -5,8 +5,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.example.studyhub.models.Category
 import com.example.studyhub.models.UserRole
 import com.example.studyhub.ui.home.AdminCategoriesScreen
+import com.example.studyhub.ui.home.AdminCreateCategoryScreen
+import com.example.studyhub.ui.home.AdminEditCategoryScreen
 import com.example.studyhub.ui.home.AdminHomeScreen
 import com.example.studyhub.ui.home.AdminStudentGroupsScreen
 import com.example.studyhub.ui.home.AdminUsersScreen
@@ -32,6 +35,16 @@ object AdminUsersScreenRoute
 
 @Serializable
 object AdminCategoriesScreenRoute
+
+@Serializable
+object AdminCreateCategoryScreenRoute
+
+@Serializable
+data class AdminEditCategoryScreenRoute(
+    val categoryId: String,
+    val name: String,
+    val description: String
+)
 
 @Serializable
 object AdminStudentGroupsScreenRoute
@@ -104,7 +117,45 @@ fun AppNavHost() {
         }
 
         composable<AdminCategoriesScreenRoute> {
-            AdminCategoriesScreen(onNavigateBack = navController::popBackStack)
+            AdminCategoriesScreen(
+                onNavigateBack = navController::popBackStack,
+                onCreateCategory = {
+                    navController.navigate(AdminCreateCategoryScreenRoute)
+                },
+                onEditCategory = { category ->
+                    navController.navigate(
+                        AdminEditCategoryScreenRoute(
+                            categoryId = category.id,
+                            name = category.name,
+                            description = category.description
+                        )
+                    )
+                }
+            )
+        }
+
+        composable<AdminCreateCategoryScreenRoute> {
+            AdminCreateCategoryScreen(
+                onNavigateBack = navController::popBackStack,
+                onCreateCategory = { _, _ ->
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable<AdminEditCategoryScreenRoute> { backStackEntry ->
+            val route = backStackEntry.toRoute<AdminEditCategoryScreenRoute>()
+            AdminEditCategoryScreen(
+                category = Category(
+                    id = route.categoryId,
+                    name = route.name,
+                    description = route.description
+                ),
+                onNavigateBack = navController::popBackStack,
+                onCategoryUpdated = {
+                    navController.popBackStack()
+                }
+            )
         }
 
         composable<AdminStudentGroupsScreenRoute> {

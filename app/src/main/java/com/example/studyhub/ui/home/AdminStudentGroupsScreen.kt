@@ -45,7 +45,7 @@ fun AdminStudentGroupsScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
         ) {
-        Text("Student group functionality will be added later.")
+            Text("Student group functionality will be added later.")
         }
     }
 }

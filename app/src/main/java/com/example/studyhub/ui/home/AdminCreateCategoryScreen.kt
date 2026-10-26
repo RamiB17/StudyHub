@@ -1,0 +1,164 @@
+package com.example.studyhub.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.unit.dp
+import com.example.studyhub.data.FirebaseModelRepository
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AdminCreateCategoryScreen(
+    onNavigateBack: () -> Unit,
+    onCreateCategory: (name: String, description: String) -> Unit = { _, _ -> },
+    repository: FirebaseModelRepository = remember { FirebaseModelRepository() }
+) {
+    var name by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf<String?>(null) }
+    var nameError by remember { mutableStateOf(false) }
+    var descriptionError by remember { mutableStateOf(false) }
+    var nameFocused by remember { mutableStateOf(false) }
+    var descriptionFocused by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Create category") },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back"
+                        )
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            OutlinedTextField(
+                value = name,
+                onValueChange = {
+                    name = it
+                    nameError = false
+                },
+                label = { Text("Name") },
+                singleLine = true,
+                enabled = !isLoading,
+                isError = nameError,
+                supportingText = {
+                    if (nameError) {
+                        Text("Name cannot be empty")
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { state ->
+                        if (state.isFocused) {
+                            nameFocused = true
+                        } else if (nameFocused) {
+                            nameError = name.isBlank()
+                        }
+                    }
+            )
+            OutlinedTextField(
+                value = description,
+                onValueChange = {
+                    description = it
+                    descriptionError = false
+                },
+                label = { Text("Description") },
+                minLines = 4,
+                enabled = !isLoading,
+                isError = descriptionError,
+                supportingText = {
+                    if (descriptionError) {
+                        Text("Description cannot be empty")
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { state ->
+                        if (state.isFocused) {
+                            descriptionFocused = true
+                        } else if (descriptionFocused) {
+                            descriptionError = description.isBlank()
+                        }
+                    }
+            )
+            Button(
+                enabled = !isLoading,
+                onClick = {
+                    nameError = name.isBlank()
+                    descriptionError = description.isBlank()
+
+                    if (!nameError && !descriptionError) {
+                        error = null
+                        isLoading = true
+                        scope.launch {
+                            val result = repository.createCategory(name, description)
+
+                            result
+                                .onSuccess {
+                                    onCreateCategory(name, description)
+                                }
+                                .onFailure {
+                                    error =
+                                        it.message
+                                            ?: "Unable to create category"
+                                }
+                            isLoading = false
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator()
+                } else {
+                    Text("Create category")
+                }
+            }
+
+            error?.let {
+                Text(
+                    text = it,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+        }
+    }
+}
