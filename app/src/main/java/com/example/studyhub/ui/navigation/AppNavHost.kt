@@ -6,7 +6,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.studyhub.models.UserRole
+import com.example.studyhub.ui.home.AdminCategoriesScreen
 import com.example.studyhub.ui.home.AdminHomeScreen
+import com.example.studyhub.ui.home.AdminStudentGroupsScreen
+import com.example.studyhub.ui.home.AdminUsersScreen
 import com.example.studyhub.ui.home.HomeScreen
 import com.example.studyhub.ui.login.CreateAccountScreen
 import com.example.studyhub.ui.login.LoginScreen
@@ -23,6 +26,15 @@ data class HomeScreenRoute(val userId: String)
 
 @Serializable
 object AdminHomeScreenRoute
+
+@Serializable
+object AdminUsersScreenRoute
+
+@Serializable
+object AdminCategoriesScreenRoute
+
+@Serializable
+object AdminStudentGroupsScreenRoute
 
 
 @Composable
@@ -66,7 +78,37 @@ fun AppNavHost() {
         }
 
         composable<AdminHomeScreenRoute> {
-            AdminHomeScreen()
+            AdminHomeScreen(
+                onSignOut = {
+                    navController.navigate(LoginRoute) {
+                        popUpTo<LoginRoute> {
+                            inclusive = true
+                        }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToUsers = {
+                    navController.navigate(AdminUsersScreenRoute)
+                },
+                onNavigateToCategories = {
+                    navController.navigate(AdminCategoriesScreenRoute)
+                },
+                onNavigateToStudentGroups = {
+                    navController.navigate(AdminStudentGroupsScreenRoute)
+                }
+            )
+        }
+
+        composable<AdminUsersScreenRoute> {
+            AdminUsersScreen(onNavigateBack = navController::popBackStack)
+        }
+
+        composable<AdminCategoriesScreenRoute> {
+            AdminCategoriesScreen(onNavigateBack = navController::popBackStack)
+        }
+
+        composable<AdminStudentGroupsScreenRoute> {
+            AdminStudentGroupsScreen(onNavigateBack = navController::popBackStack)
         }
     }
 }

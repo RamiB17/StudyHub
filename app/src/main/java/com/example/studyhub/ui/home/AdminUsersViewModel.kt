@@ -15,7 +15,7 @@ sealed interface AdminHomeUiState {
     data class Error(val message: String) : AdminHomeUiState
 }
 
-class AdminHomeViewModel(
+class AdminUsersViewModel(
     private val repository: FirebaseAuthRepository = FirebaseAuthRepository()
 ) : ViewModel() {
 
