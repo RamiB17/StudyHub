@@ -2,7 +2,7 @@
 ' Package com.example.studyhub.models
 skinparam classAttributeIconSize 0
 
-class User <<data class>> {
+class User {
   + id : String
   + username : String
   + studentNumber : String
@@ -32,7 +32,13 @@ enum Permission {
   MODERATE_GROUPS
 }
 
+class Category {
+  + id : String
+  + name : String
+  + description : String
+}
+
 User "*" --> "1" UserRole : role
-UserRole "1" --> "1..*" Permission : permissions
+UserRole "1..*" --> "1..*" Permission : permissions
 User ..> Permission : checks
 @enduml
