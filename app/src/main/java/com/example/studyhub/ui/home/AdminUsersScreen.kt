@@ -3,6 +3,7 @@ package com.example.studyhub.ui.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -25,6 +27,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -33,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.studyhub.models.User
 import com.example.studyhub.models.UserRole
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -41,6 +48,11 @@ fun AdminUsersScreen(
     viewModel: AdminUsersViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    var deletingUserId by remember { mutableStateOf<String?>(null) }
+    var updatingUserId by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         topBar = {
@@ -106,8 +118,46 @@ fun AdminUsersScreen(
                             Text("No users found")
                         }
                     }
-                    items(state.users) { user ->
-                        UserCard(user = user)
+                    error?.let { message ->
+                        item {
+                            Text(
+                                text = message,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    }
+                    items(state.users, key = User::id) { user ->
+                        UserCard(
+                            user = user,
+                            isDeleting = deletingUserId == user.id,
+                            isUpdating = updatingUserId == user.id,
+                            onDelete = {
+                                if (deletingUserId == null && updatingUserId == null) {
+                                    deletingUserId = user.id
+                                    error = null
+                                    scope.launch {
+                                        viewModel.deleteUser(user.id)
+                                            .onFailure {
+                                                error = it.message ?: "Unable to delete user"
+                                            }
+                                        deletingUserId = null
+                                    }
+                                }
+                            },
+                            onSetEnabled = {
+                                if (deletingUserId == null && updatingUserId == null) {
+                                    updatingUserId = user.id
+                                    error = null
+                                    scope.launch {
+                                        viewModel.setUserEnabled(user.id, !user.isEnabled)
+                                            .onFailure {
+                                                error = it.message ?: "Unable to update user status"
+                                            }
+                                        updatingUserId = null
+                                    }
+                                }
+                            }
+                        )
                     }
                 }
             }
@@ -118,7 +168,11 @@ fun AdminUsersScreen(
 @Composable
 private fun UserCard(
     user: User,
-    modifier: Modifier = Modifier
+    isDeleting: Boolean = false,
+    isUpdating: Boolean = false,
+    modifier: Modifier = Modifier,
+    onDelete: () -> Unit,
+    onSetEnabled: () -> Unit
 ) {
     val role = when (user.role) {
         UserRole.ADMIN -> "Admin"
@@ -160,6 +214,31 @@ private fun UserCard(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     style = MaterialTheme.typography.labelMedium
                 )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                IconButton(
+                    onClick = onDelete,
+                    enabled = !isDeleting && !isUpdating
+                ) {
+                    if (isDeleting) {
+                        CircularProgressIndicator()
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Delete user"
+                        )
+                    }
+                }
+                Button(
+                    onClick = onSetEnabled,
+                    enabled = !isDeleting && !isUpdating
+                ) {
+                    if (isUpdating) {
+                        CircularProgressIndicator()
+                    } else {
+                        Text(if (user.isEnabled) "Disable" else "Enable")
+                    }
+                }
             }
         }
     }

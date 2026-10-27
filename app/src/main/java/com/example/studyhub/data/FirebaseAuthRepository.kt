@@ -123,7 +123,7 @@ class FirebaseAuthRepository(
                 studentNumber = userDocument.getString("studentNumber").orEmpty(),
                 email = userDocument.getString("email").orEmpty(),
                 role = UserRole.valueOf(roleName),
-                isEnabled = isEnabled
+                isEnabled = userDocument.getBoolean("isEnabled") ?: false
             )
 
             Result.success(user)
@@ -188,5 +188,33 @@ class FirebaseAuthRepository(
 
     fun signOut() {
         auth.signOut()
+    }
+
+    suspend fun deleteUser(userId: String): Result<Unit> {
+        if (userId == auth.currentUser?.uid) {
+            return Result.failure(Exception("Cannot delete the currently logged-in user"))
+        }
+
+        return try {
+            users.document(userId).delete().await()
+            Result.success(Unit)
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+    suspend fun setUserEnabled(userId: String, enabled: Boolean): Result<Unit> {
+        if (userId == auth.currentUser?.uid) {
+            return Result.failure(Exception("Cannot change the status of the currently logged-in user"))
+        }
+
+        return try {
+            users.document(userId)
+                .update("isEnabled", enabled)
+                .await()
+            Result.success(Unit)
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
     }
 }

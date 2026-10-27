@@ -40,4 +40,32 @@ class AdminUsersViewModel(
                 }
         }
     }
+
+    suspend fun deleteUser(userId: String): Result<Unit> {
+        val result = repository.deleteUser(userId)
+        result.onSuccess {
+            val currentState = _uiState.value
+            if (currentState is AdminHomeUiState.Success) {
+                _uiState.value = currentState.copy(
+                    users = currentState.users.filterNot { it.id == userId }
+                )
+            }
+        }
+        return result
+    }
+
+    suspend fun setUserEnabled(userId: String, enabled: Boolean): Result<Unit> {
+        val result = repository.setUserEnabled(userId, enabled)
+        result.onSuccess {
+            val currentState = _uiState.value
+            if (currentState is AdminHomeUiState.Success) {
+                _uiState.value = currentState.copy(
+                    users = currentState.users.map { user ->
+                        if (user.id == userId) user.copy(isEnabled = enabled) else user
+                    }
+                )
+            }
+        }
+        return result
+    }
 }
