@@ -196,7 +196,14 @@ class FirebaseAuthRepository(
         }
 
         return try {
+            val userDocument = users.document(userId).get().await()
+            val username = userDocument.getString("username")
+
+            if (username != null) {
+                usernames.document(username).delete().await()
+            }
             users.document(userId).delete().await()
+            
             Result.success(Unit)
         } catch (exception: Exception) {
             Result.failure(exception)

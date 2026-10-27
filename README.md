@@ -15,3 +15,7 @@
 https://github.com/SEG2105-Garzon-uOttawa/seg2105f26-group_81_project
 
 You can find our UML code (.puml) in /docs/StudyHub_UML.puml
+
+## Notes
+
+After deleting a user, it is not possible to re-use an account email for a new account due to limitation of Firebase Authentication implementation. 
