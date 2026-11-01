@@ -7,15 +7,15 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.studyhub.models.Category
 import com.example.studyhub.models.UserRole
-import com.example.studyhub.ui.home.AdminCategoriesScreen
-import com.example.studyhub.ui.home.AdminCreateCategoryScreen
-import com.example.studyhub.ui.home.AdminEditCategoryScreen
-import com.example.studyhub.ui.home.AdminHomeScreen
-import com.example.studyhub.ui.home.AdminStudentGroupsScreen
-import com.example.studyhub.ui.home.AdminUsersScreen
-import com.example.studyhub.ui.home.HomeScreen
+import com.example.studyhub.ui.admin.AdminCategoriesScreen
+import com.example.studyhub.ui.admin.AdminCreateCategoryScreen
+import com.example.studyhub.ui.admin.AdminEditCategoryScreen
+import com.example.studyhub.ui.admin.AdminHomeScreen
+import com.example.studyhub.ui.admin.AdminStudentGroupsScreen
+import com.example.studyhub.ui.admin.AdminUsersScreen
 import com.example.studyhub.ui.login.CreateAccountScreen
 import com.example.studyhub.ui.login.LoginScreen
+import com.example.studyhub.ui.student.HomeScreen
 import kotlinx.serialization.Serializable
 
 @Serializable

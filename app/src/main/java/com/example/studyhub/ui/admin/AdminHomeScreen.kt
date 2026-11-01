@@ -1,4 +1,4 @@
-package com.example.studyhub.ui.home
+package com.example.studyhub.ui.admin
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

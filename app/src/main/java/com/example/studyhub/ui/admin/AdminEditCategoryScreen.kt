@@ -1,4 +1,4 @@
-package com.example.studyhub.ui.home
+package com.example.studyhub.ui.admin
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,31 +27,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import com.example.studyhub.data.FirebaseModelRepository
+import com.example.studyhub.models.Category
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AdminCreateCategoryScreen(
+fun AdminEditCategoryScreen(
+    category: Category,
     onNavigateBack: () -> Unit,
-    onCreateCategory: (name: String, description: String) -> Unit = { _, _ -> },
+    onCategoryUpdated: () -> Unit,
     repository: FirebaseModelRepository = remember { FirebaseModelRepository() }
 ) {
-    var name by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf(category.name) }
+    var description by remember { mutableStateOf(category.description) }
+    var isLoading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var nameError by remember { mutableStateOf(false) }
     var descriptionError by remember { mutableStateOf(false) }
     var nameFocused by remember { mutableStateOf(false) }
     var descriptionFocused by remember { mutableStateOf(false) }
-    var isLoading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Create category") },
+                title = { Text("Edit category") },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(onClick = onNavigateBack, enabled = !isLoading) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back"
@@ -119,44 +121,40 @@ fun AdminCreateCategoryScreen(
                     }
             )
             Button(
-                enabled = !isLoading,
                 onClick = {
                     nameError = name.isBlank()
                     descriptionError = description.isBlank()
 
                     if (!nameError && !descriptionError) {
-                        error = null
                         isLoading = true
+                        error = null
                         scope.launch {
-                            val result = repository.createCategory(name, description)
-
-                            result
-                                .onSuccess {
-                                    onCreateCategory(name, description)
-                                }
+                            repository.updateCategory(
+                                category.id,
+                                name.trim(),
+                                description.trim()
+                            )
+                                .onSuccess { onCategoryUpdated() }
                                 .onFailure {
-                                    error =
-                                        it.message
-                                            ?: "Unable to create category"
+                                    error = it.message ?: "Unable to update category"
                                 }
                             isLoading = false
                         }
                     }
                 },
+                enabled = !isLoading,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (isLoading) {
                     CircularProgressIndicator()
                 } else {
-                    Text("Create category")
+                    Text("Save changes")
                 }
             }
-
             error?.let {
                 Text(
                     text = it,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 8.dp)
+                    color = MaterialTheme.colorScheme.error
                 )
             }
         }

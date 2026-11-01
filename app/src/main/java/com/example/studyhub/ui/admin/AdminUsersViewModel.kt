@@ -1,4 +1,4 @@
-package com.example.studyhub.ui.home
+package com.example.studyhub.ui.admin
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
