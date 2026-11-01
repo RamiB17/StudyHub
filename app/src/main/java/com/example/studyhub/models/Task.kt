@@ -1,6 +1,8 @@
 package com.example.studyhub.models
 
+import kotlinx.serialization.Contextual
 import kotlinx.serialization.Serializable
+import java.util.Date
 
 @Serializable
 data class Task(
@@ -8,5 +10,6 @@ data class Task(
     val title: String,
     val description: String,
     val status: String,
+    @Contextual
     val dueDate: Date,
 ) 
