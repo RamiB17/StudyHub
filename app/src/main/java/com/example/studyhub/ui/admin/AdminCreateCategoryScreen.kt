@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import com.example.studyhub.data.FirebaseModelRepository
+import com.example.studyhub.models.Category
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -128,7 +129,7 @@ fun AdminCreateCategoryScreen(
                         error = null
                         isLoading = true
                         scope.launch {
-                            val result = repository.createCategory(name, description)
+                            val result = repository.createCategory(Category("0", name, description))
 
                             result
                                 .onSuccess {

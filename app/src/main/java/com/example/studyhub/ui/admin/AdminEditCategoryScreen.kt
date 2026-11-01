@@ -130,9 +130,11 @@ fun AdminEditCategoryScreen(
                         error = null
                         scope.launch {
                             repository.updateCategory(
-                                category.id,
-                                name.trim(),
-                                description.trim()
+                                Category(
+                                    category.id,
+                                    name.trim(),
+                                    description.trim()
+                                )
                             )
                                 .onSuccess { onCategoryUpdated() }
                                 .onFailure {
