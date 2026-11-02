@@ -51,13 +51,11 @@ fun CreateCourseScreen(
     var codeError by remember { mutableStateOf(false) }
     var categoryError by remember { mutableStateOf(false) }
     var termError by remember { mutableStateOf(false) }
-    var locationError by remember { mutableStateOf(false) }
 
     var titleFocused by remember { mutableStateOf(false) }
     var codeFocused by remember { mutableStateOf(false) }
     var categoryFocused by remember { mutableStateOf(false) }
     var termFocused by remember { mutableStateOf(false) }
-    var locationFocused by remember { mutableStateOf(false) }
 
     var isLoading by remember { mutableStateOf(false) }
 
@@ -187,26 +185,12 @@ fun CreateCourseScreen(
                 value = location,
                 onValueChange = {
                     location = it
-                    locationError = false
                 },
                 label = { Text("Location") },
                 singleLine = true,
                 enabled = !isLoading,
-                isError = locationError,
-                supportingText = {
-                    if (locationError) {
-                        Text("Location cannot be empty")
-                    }
-                },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .onFocusChanged { state ->
-                        if (state.isFocused) {
-                            locationFocused = true
-                        } else if (locationFocused) {
-                            locationError = location.isBlank()
-                        }
-                    }
             )
             Button(
                 enabled = !isLoading,
@@ -215,9 +199,8 @@ fun CreateCourseScreen(
                     codeError = code.isBlank()
                     categoryError = category.isBlank()
                     termError = term.isBlank()
-                    locationError = location.isBlank()
 
-                    if (!titleError && !codeError && !categoryError && !termError && !locationError) {
+                    if (!titleError && !codeError && !categoryError && !termError) {
                         error = null
                         isLoading = true
                         scope.launch {

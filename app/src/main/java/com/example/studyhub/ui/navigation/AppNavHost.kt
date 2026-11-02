@@ -15,6 +15,7 @@ import com.example.studyhub.ui.admin.AdminStudentGroupsScreen
 import com.example.studyhub.ui.admin.AdminUsersScreen
 import com.example.studyhub.ui.login.CreateAccountScreen
 import com.example.studyhub.ui.login.LoginScreen
+import com.example.studyhub.ui.student.CreateCourseScreen
 import com.example.studyhub.ui.student.HomeScreen
 import kotlinx.serialization.Serializable
 
@@ -48,6 +49,10 @@ data class AdminEditCategoryScreenRoute(
 
 @Serializable
 object AdminStudentGroupsScreenRoute
+
+
+@Serializable
+object CreateCourseScreenRoute
 
 
 @Composable
@@ -87,7 +92,18 @@ fun AppNavHost() {
 
         composable<HomeScreenRoute> { backStackEntry ->
             val route = backStackEntry.toRoute<HomeScreenRoute>()
-            HomeScreen(userId = route.userId)
+            HomeScreen(
+                userId = route.userId,
+                onSignOut = {
+                    navController.navigate(LoginRoute) {
+                        popUpTo(LoginRoute) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onNavigateToCreateCourse = {
+                    navController.navigate(CreateCourseScreenRoute)
+                }
+            )
         }
 
         composable<AdminHomeScreenRoute> {
@@ -160,6 +176,12 @@ fun AppNavHost() {
 
         composable<AdminStudentGroupsScreenRoute> {
             AdminStudentGroupsScreen(onNavigateBack = navController::popBackStack)
+        }
+
+        composable<CreateCourseScreenRoute> {
+            CreateCourseScreen(
+                onNavigateBack = navController::popBackStack
+            )
         }
     }
 }
