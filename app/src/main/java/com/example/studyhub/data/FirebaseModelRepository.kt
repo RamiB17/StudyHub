@@ -2,6 +2,7 @@ package com.example.studyhub.data
 
 import com.example.studyhub.models.Category
 import com.example.studyhub.models.Course
+import com.example.studyhub.models.Task
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 
@@ -9,7 +10,10 @@ class FirebaseModelRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
     private val categories = firestore.collection("categories")
-    private val course = firestore.collection("courses")
+    private val courses = firestore.collection("courses")
+    private val tasks = firestore.collection("tasks")
+
+    // ###### Categories  ######
 
 
     /**
@@ -103,6 +107,7 @@ class FirebaseModelRepository(
         }
     }
 
+    // ###### Course ######
 
     /**
      * Function that maps all the fields of course to the matching field in the database
@@ -120,7 +125,7 @@ class FirebaseModelRepository(
     suspend fun createCourse(course: Course): Result<Unit> {
         return try {
             val courseData = courseMapping(course)
-            firestore.collection("course")
+            firestore.collection("courses")
                 .add(courseData)
                 .await()
 
@@ -135,7 +140,7 @@ class FirebaseModelRepository(
     ): Result<Unit> {
         return try {
             val courseData = courseMapping(course)
-            firestore.collection("course")
+            firestore.collection("courses")
                 .document(course.id)
                 .set(courseData)
                 .await()
@@ -149,7 +154,7 @@ class FirebaseModelRepository(
 
     suspend fun deleteCourse(courseId: String): Result<Unit> {
         return try {
-            firestore.collection("categories")
+            firestore.collection("courses")
                 .document(courseId)
                 .delete()
                 .await()
@@ -162,7 +167,7 @@ class FirebaseModelRepository(
 
     suspend fun getListOfCourse(): Result<List<Course>> {
         return try {
-            val courseSnapshot = course.get().await()
+            val courseSnapshot = courses.get().await()
             val courseList = mutableListOf<Course>()
 
             val categories = getListOfCategories().getOrElse { return Result.failure(it) }
@@ -188,6 +193,106 @@ class FirebaseModelRepository(
             }
 
             Result.success(courseList)
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+
+    // ###### Tasks ######
+
+    fun taskMapping(task: Task): Map<String, Any?> {
+        return mapOf(
+            "title" to task.title,
+            "description" to task.description,
+            "status" to task.status,
+            "dueDate" to task.dueDate
+        )
+    }
+
+    suspend fun getListOfTasks(courseId: String): Result<List<Task>> {
+        return try {
+            val taskSnapshot = tasks.whereEqualTo("courseId", courseId).get().await()
+
+            val taskList = taskSnapshot.documents.mapNotNull { document ->
+                val timestamp = document.getTimestamp("dueDate")
+                    ?: throw IllegalStateException("Missing dueDate")
+
+                val dueDate = timestamp.toDate()
+                Task(
+                    id = document.id,
+                    title = document.getString("title").orEmpty(),
+                    description = document.getString("description").orEmpty(),
+                    status = document.getString("status").orEmpty(),
+                    dueDate = dueDate,
+                )
+            }
+
+            Result.success(taskList)
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+    suspend fun getTaskById(taskId: String): Result<Task?> {
+        return try {
+            val documentSnapshot = tasks.document(taskId).get().await()
+            if (documentSnapshot.exists()) {
+                val timestamp = documentSnapshot.getTimestamp("dueDate")
+                    ?: throw IllegalStateException("Missing dueDate")
+
+                val dueDate = timestamp.toDate()
+                val task = Task(
+                    id = documentSnapshot.id,
+                    title = documentSnapshot.getString("title").orEmpty(),
+                    description = documentSnapshot.getString("description").orEmpty(),
+                    status = documentSnapshot.getString("status").orEmpty(),
+                    dueDate = dueDate,
+                )
+                Result.success(task)
+            } else {
+                Result.success(null)
+            }
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+    suspend fun createTask(task: Task, courseId: String): Result<Unit> {
+        return try {
+            val taskData = taskMapping(task)
+            firestore.collection("tasks")
+                .add(taskData)
+                .await()
+
+            Result.success(Unit)
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+    suspend fun updateTask(task: Task): Result<Unit> {
+        return try {
+            val taskData = taskMapping(task)
+            firestore.collection("tasks")
+                .document(task.id)
+                .set(taskData)
+                .await()
+
+            Result.success(Unit)
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+    suspend fun deleteTask(taskId: String): Result<Unit> {
+        return try {
+            firestore.collection("tasks")
+                .document(taskId)
+                .delete()
+                .await()
+
+            Result.success(Unit)
         } catch (exception: Exception) {
             Result.failure(exception)
         }
