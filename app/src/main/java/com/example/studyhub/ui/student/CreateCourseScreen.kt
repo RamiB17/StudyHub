@@ -5,11 +5,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +23,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +31,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.studyhub.data.FirebaseModelRepository
 import com.example.studyhub.models.Category
@@ -40,7 +47,11 @@ fun CreateCourseScreen(
 ) {
     var title by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("") } //TODO: not a string, but association?
+    var selectedCategory by remember { mutableStateOf<Category?>(null) }
+    var categories by remember { mutableStateOf<List<Category>>(emptyList()) }
+    var isCategoryMenuExpanded by remember { mutableStateOf(false) }
+    var isLoadingCategories by remember { mutableStateOf(true) }
+    var categoryLoadError by remember { mutableStateOf<String?>(null) }
     var term by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
 
@@ -58,6 +69,17 @@ fun CreateCourseScreen(
     var termFocused by remember { mutableStateOf(false) }
 
     var isLoading by remember { mutableStateOf(false) }
+
+    LaunchedEffect(repository) {
+        isLoadingCategories = true
+        categoryLoadError = null
+        repository.getListOfCategories()
+            .onSuccess { categories = it }
+            .onFailure {
+                categoryLoadError = it.message ?: "Unable to load categories"
+            }
+        isLoadingCategories = false
+    }
 
     Scaffold(
         topBar = {
@@ -131,36 +153,77 @@ fun CreateCourseScreen(
                         }
                     }
             )
-            OutlinedTextField(
-                value = category,
-                onValueChange = {
-                    category = it
-                    categoryError = false
-                },
-                label = { Text("Category ID") },
-                singleLine = true,
-                enabled = !isLoading,
-                isError = categoryError,
-                supportingText = {
-                    if (categoryError) {
-                        Text("Category ID cannot be empty")
+            ExposedDropdownMenuBox(
+                expanded = isCategoryMenuExpanded,
+                onExpandedChange = {
+                    if (!isLoading && !isLoadingCategories && categoryLoadError == null) {
+                        isCategoryMenuExpanded = !isCategoryMenuExpanded
                     }
                 },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .onFocusChanged { state ->
-                        if (state.isFocused) {
-                            categoryFocused = true
-                        } else if (categoryFocused) {
-                            categoryError = category.isBlank()
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedTextField(
+                    value = selectedCategory?.name.orEmpty(),
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Category") },
+                    placeholder = { Text("Select a category") },
+                    singleLine = true,
+                    enabled = !isLoading && !isLoadingCategories && categoryLoadError == null,
+                    isError = categoryError || categoryLoadError != null,
+                    supportingText = {
+                        when {
+                            categoryError -> Text("Select a category")
+                            categoryLoadError != null -> {
+                                Text(categoryLoadError ?: "Unable to load categories")
+                            }
+                            isLoadingCategories -> Text("Loading categories...")
                         }
+                    },
+                    trailingIcon = {
+                        ExposedDropdownMenuDefaults.TrailingIcon(
+                            expanded = isCategoryMenuExpanded
+                        )
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .menuAnchor(
+                            type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
+                            enabled = !isLoading &&
+                                !isLoadingCategories &&
+                                categoryLoadError == null
+                        )
+                        .onFocusChanged { state ->
+                            if (state.isFocused) {
+                                categoryFocused = true
+                            } else if (categoryFocused) {
+                                categoryError = selectedCategory == null
+                            }
+                        }
+                )
+                ExposedDropdownMenu(
+                    expanded = isCategoryMenuExpanded,
+                    onDismissRequest = { isCategoryMenuExpanded = false }
+                ) {
+                    categories.forEach { categoryOption ->
+                        DropdownMenuItem(
+                            text = { Text(categoryOption.name) },
+                            onClick = {
+                                selectedCategory = categoryOption
+                                categoryError = false
+                                isCategoryMenuExpanded = false
+                            }
+                        )
                     }
-            )
+                }
+            }
             OutlinedTextField(
                 value = term,
                 onValueChange = {
-                    term = it
-                    termError = false
+                    if (it.all { char -> char.isDigit() }) {
+                        term = it
+                        termError = false
+                    }
                 },
                 label = { Text("Term") },
                 singleLine = true,
@@ -171,6 +234,9 @@ fun CreateCourseScreen(
                         Text("Term cannot be empty")
                     }
                 },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
                     .onFocusChanged { state ->
@@ -197,22 +263,24 @@ fun CreateCourseScreen(
                 onClick = {
                     titleError = title.isBlank()
                     codeError = code.isBlank()
-                    categoryError = category.isBlank()
+                    categoryError = selectedCategory == null
                     termError = term.isBlank()
 
                     if (!titleError && !codeError && !categoryError && !termError) {
                         error = null
                         isLoading = true
                         scope.launch {
+                            val category = selectedCategory
+                            if (category == null) {
+                                categoryError = true
+                                isLoading = false
+                                return@launch
+                            }
                             val course = Course(
                                 id = "0",
                                 title = title,
                                 code = code,
-                                category = Category(
-                                    id = category,
-                                    name = category,
-                                    description = ""
-                                ),
+                                category = category,
                                 term = term,
                                 location = location
                             )

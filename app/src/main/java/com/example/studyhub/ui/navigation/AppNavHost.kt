@@ -180,7 +180,8 @@ fun AppNavHost() {
 
         composable<CreateCourseScreenRoute> {
             CreateCourseScreen(
-                onNavigateBack = navController::popBackStack
+                onNavigateBack = navController::popBackStack,
+                onCreateCourse = { navController.popBackStack() }
             )
         }
     }
