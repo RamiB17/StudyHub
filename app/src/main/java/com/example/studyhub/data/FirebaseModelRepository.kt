@@ -3,11 +3,14 @@ package com.example.studyhub.data
 import com.example.studyhub.models.Category
 import com.example.studyhub.models.Course
 import com.example.studyhub.models.Task
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 
 class FirebaseModelRepository(
-    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
+    private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
+    private val authRepository: FirebaseAuthRepository = FirebaseAuthRepository(),
 ) {
     private val categories = firestore.collection("categories")
     private val courses = firestore.collection("courses")
@@ -118,7 +121,8 @@ class FirebaseModelRepository(
             "code" to course.code,
             "category" to course.category.id,
             "term" to course.term,
-            "location" to course.location
+            "location" to course.location,
+            "owner" to course.owner.id
         )
     }
 
@@ -139,6 +143,10 @@ class FirebaseModelRepository(
         course: Course
     ): Result<Unit> {
         return try {
+            if (course.owner.id != auth.currentUser?.uid) {
+                return Result.failure(Exception("You are not the owner of this course"))
+            }
+
             val courseData = courseMapping(course)
             firestore.collection("courses")
                 .document(course.id)
@@ -151,11 +159,14 @@ class FirebaseModelRepository(
         }
     }
 
+    suspend fun deleteCourse(course: Course): Result<Unit> {
+        if (course.owner.id != auth.currentUser?.uid) {
+            return Result.failure(Exception("You are not the owner of this course"))
+        }
 
-    suspend fun deleteCourse(courseId: String): Result<Unit> {
         return try {
             firestore.collection("courses")
-                .document(courseId)
+                .document(course.id)
                 .delete()
                 .await()
 
@@ -187,7 +198,12 @@ class FirebaseModelRepository(
                         code = document.getString("code").orEmpty(),
                         category = category,
                         term = document.getString("term").orEmpty(),
-                        location = document.getString("location")
+                        location = document.getString("location"),
+                        owner = document.getString("owner")?.let { ownerId ->
+                            authRepository.getUser(ownerId).getOrElse { return Result.failure(it) }
+                        } ?: return Result.failure(
+                            IllegalStateException("Owner not found for course: ${document.id}")
+                        )
                     )
                 )
             }

@@ -12,9 +12,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.studyhub.data.FirebaseAuthRepository
 import com.example.studyhub.data.FirebaseModelRepository
 import com.example.studyhub.models.Category
 import com.example.studyhub.models.Course
@@ -43,7 +44,8 @@ import kotlinx.coroutines.launch
 fun CreateCourseScreen(
     onNavigateBack: () -> Unit,
     onCreateCourse: (course: Course) -> Unit = {},
-    repository: FirebaseModelRepository = remember { FirebaseModelRepository() }
+    repository: FirebaseModelRepository = remember { FirebaseModelRepository() },
+    auth: FirebaseAuthRepository = FirebaseAuthRepository()
 ) {
     var title by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
@@ -177,6 +179,7 @@ fun CreateCourseScreen(
                             categoryLoadError != null -> {
                                 Text(categoryLoadError ?: "Unable to load categories")
                             }
+
                             isLoadingCategories -> Text("Loading categories...")
                         }
                     },
@@ -190,8 +193,8 @@ fun CreateCourseScreen(
                         .menuAnchor(
                             type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
                             enabled = !isLoading &&
-                                !isLoadingCategories &&
-                                categoryLoadError == null
+                                    !isLoadingCategories &&
+                                    categoryLoadError == null
                         )
                         .onFocusChanged { state ->
                             if (state.isFocused) {
@@ -282,7 +285,8 @@ fun CreateCourseScreen(
                                 code = code,
                                 category = category,
                                 term = term,
-                                location = location
+                                location = location,
+                                owner = auth.getCurrentUser().getOrNull() ?: return@launch
                             )
                             val result = repository.createCourse(course)
 

@@ -157,6 +157,14 @@ class FirebaseAuthRepository(
         }
     }
 
+    suspend fun getCurrentUser(): Result<User> {
+        if (auth.currentUser == null) {
+            return Result.failure(Exception("No user is currently logged in"))
+        }
+
+        return getUser(auth.currentUser!!.uid)
+    }
+
     suspend fun getListOfUsers(): Result<List<User>> {
         return try {
             val userSnapshot = users.get().await()
@@ -203,7 +211,7 @@ class FirebaseAuthRepository(
                 usernames.document(username).delete().await()
             }
             users.document(userId).delete().await()
-            
+
             Result.success(Unit)
         } catch (exception: Exception) {
             Result.failure(exception)

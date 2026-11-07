@@ -9,5 +9,6 @@ data class Course(
     val code: String,
     val category: Category,
     val term: String,
-    val location: String?,    
+    val location: String?,
+    val owner: User
 ) 
