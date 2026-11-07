@@ -1,10 +1,17 @@
 package com.example.studyhub.ui.student
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -30,7 +37,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.studyhub.data.FirebaseAuthRepository
@@ -56,6 +67,7 @@ fun CreateCourseScreen(
     var categoryLoadError by remember { mutableStateOf<String?>(null) }
     var term by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
+    var imageIndex by remember { mutableStateOf(1) }
 
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
@@ -261,6 +273,37 @@ fun CreateCourseScreen(
                 modifier = Modifier
                     .fillMaxWidth()
             )
+            Text(
+                text = "Choose a course image",
+                style = MaterialTheme.typography.titleMedium
+            )
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                itemsIndexed(CourseImageResourceIds) { index, imageResource ->
+                    val optionIndex = index + 1
+                    Image(
+                        painter = painterResource(imageResource),
+                        contentDescription = "Course image $optionIndex",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .width(112.dp)
+                            .height(72.dp)
+                            .clip(MaterialTheme.shapes.medium)
+                            .border(
+                                width = if (imageIndex == optionIndex) 3.dp else 1.dp,
+                                color = if (imageIndex == optionIndex) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    Color.Transparent
+                                },
+                                shape = MaterialTheme.shapes.medium
+                            )
+                            .clickable { imageIndex = optionIndex }
+                    )
+                }
+            }
             Button(
                 enabled = !isLoading,
                 onClick = {
@@ -283,6 +326,7 @@ fun CreateCourseScreen(
                                 id = "0",
                                 title = title,
                                 code = code,
+                                imageIndex = imageIndex,
                                 category = category,
                                 term = term,
                                 location = location,

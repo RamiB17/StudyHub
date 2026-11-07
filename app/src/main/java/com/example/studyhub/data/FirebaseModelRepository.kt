@@ -119,6 +119,7 @@ class FirebaseModelRepository(
         return mapOf(
             "title" to course.title,
             "code" to course.code,
+            "imageIndex" to course.imageIndex,
             "category" to course.category.id,
             "term" to course.term,
             "location" to course.location,
@@ -196,6 +197,7 @@ class FirebaseModelRepository(
                         id = document.id,
                         title = document.getString("title").orEmpty(),
                         code = document.getString("code").orEmpty(),
+                        imageIndex = document.getLong("imageIndex")?.toInt()?.coerceIn(1, 8) ?: 1,
                         category = category,
                         term = document.getString("term").orEmpty(),
                         location = document.getString("location"),

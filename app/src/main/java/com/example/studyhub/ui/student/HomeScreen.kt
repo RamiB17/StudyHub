@@ -90,6 +90,15 @@ fun HomeScreen(
                         ) {
                             Text("Sign out")
                         }
+
+                        CourseListComponent(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            onCourseClick = {
+                                //TODO: open the course to see the details and options to edit or delete the course
+                            }
+                        )
                     }
                 }
             }
