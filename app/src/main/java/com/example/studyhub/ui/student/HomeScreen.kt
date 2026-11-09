@@ -30,6 +30,7 @@ fun HomeScreen(
     viewModel: UserViewModel = viewModel(),
     onSignOut: () -> Unit,
     onNavigateToCreateCourse: () -> Unit,
+    onCourseClick: (String) -> Unit,
     authRepository: FirebaseAuthRepository = FirebaseAuthRepository()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -95,9 +96,7 @@ fun HomeScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f),
-                            onCourseClick = {
-                                //TODO: open the course to see the details and options to edit or delete the course
-                            }
+                            onCourseClick = { course -> onCourseClick(course.id) }
                         )
                     }
                 }

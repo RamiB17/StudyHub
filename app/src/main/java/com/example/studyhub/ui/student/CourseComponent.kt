@@ -113,7 +113,7 @@ fun CourseComponent(
     }
 }
 
-private fun getCourseImage(context: android.content.Context, imagePath: String): Int {
+internal fun getCourseImage(context: android.content.Context, imagePath: String): Int {
     val imageName = imagePath
         .substringAfterLast('/')
         .substringBeforeLast('.')

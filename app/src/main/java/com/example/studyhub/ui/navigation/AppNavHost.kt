@@ -5,16 +5,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.example.studyhub.models.Category
 import com.example.studyhub.models.UserRole
 import com.example.studyhub.ui.admin.AdminCategoriesScreen
 import com.example.studyhub.ui.admin.AdminCreateCategoryScreen
-import com.example.studyhub.ui.admin.AdminEditCategoryScreen
+import com.example.studyhub.ui.admin.AdminEditCategoryRoute
 import com.example.studyhub.ui.admin.AdminHomeScreen
 import com.example.studyhub.ui.admin.AdminStudentGroupsScreen
 import com.example.studyhub.ui.admin.AdminUsersScreen
 import com.example.studyhub.ui.login.CreateAccountScreen
 import com.example.studyhub.ui.login.LoginScreen
+import com.example.studyhub.ui.screens.courses.CourseDetailsScreen
 import com.example.studyhub.ui.student.CreateCourseScreen
 import com.example.studyhub.ui.student.HomeScreen
 import kotlinx.serialization.Serializable
@@ -42,9 +42,7 @@ object AdminCreateCategoryScreenRoute
 
 @Serializable
 data class AdminEditCategoryScreenRoute(
-    val categoryId: String,
-    val name: String,
-    val description: String
+    val categoryId: String
 )
 
 @Serializable
@@ -54,6 +52,10 @@ object AdminStudentGroupsScreenRoute
 @Serializable
 object CreateCourseScreenRoute
 
+@Serializable
+data class CourseDetailsScreenRoute(
+    val courseId: String
+)
 
 @Composable
 fun AppNavHost() {
@@ -102,6 +104,9 @@ fun AppNavHost() {
                 },
                 onNavigateToCreateCourse = {
                     navController.navigate(CreateCourseScreenRoute)
+                },
+                onCourseClick = { courseId ->
+                    navController.navigate(CourseDetailsScreenRoute(courseId))
                 }
             )
         }
@@ -141,9 +146,7 @@ fun AppNavHost() {
                 onEditCategory = { category ->
                     navController.navigate(
                         AdminEditCategoryScreenRoute(
-                            categoryId = category.id,
-                            name = category.name,
-                            description = category.description
+                            categoryId = category.id
                         )
                     )
                 }
@@ -161,12 +164,8 @@ fun AppNavHost() {
 
         composable<AdminEditCategoryScreenRoute> { backStackEntry ->
             val route = backStackEntry.toRoute<AdminEditCategoryScreenRoute>()
-            AdminEditCategoryScreen(
-                category = Category(
-                    id = route.categoryId,
-                    name = route.name,
-                    description = route.description
-                ),
+            AdminEditCategoryRoute(
+                categoryId = route.categoryId,
                 onNavigateBack = navController::popBackStack,
                 onCategoryUpdated = {
                     navController.popBackStack()
@@ -182,6 +181,15 @@ fun AppNavHost() {
             CreateCourseScreen(
                 onNavigateBack = navController::popBackStack,
                 onCreateCourse = { navController.popBackStack() }
+            )
+        }
+
+        composable<CourseDetailsScreenRoute> { backStackEntry ->
+            val route = backStackEntry.toRoute<CourseDetailsScreenRoute>()
+
+            CourseDetailsScreen(
+                courseId = route.courseId,
+                onBackClick = navController::popBackStack
             )
         }
     }

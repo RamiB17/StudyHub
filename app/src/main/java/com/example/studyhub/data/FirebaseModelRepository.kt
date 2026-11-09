@@ -5,6 +5,7 @@ import com.example.studyhub.models.Course
 import com.example.studyhub.models.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.DocumentSnapshot
 import kotlinx.coroutines.tasks.await
 
 class FirebaseModelRepository(
@@ -180,39 +181,57 @@ class FirebaseModelRepository(
     suspend fun getListOfCourse(): Result<List<Course>> {
         return try {
             val courseSnapshot = courses.get().await()
-            val courseList = mutableListOf<Course>()
-
             val categories = getListOfCategories().getOrElse { return Result.failure(it) }
             val categoriesById = categories.associateBy { it.id }
-
-            for (document in courseSnapshot.documents) {
-                val categoryId = document.getString("category").orEmpty()
-                val category = categoriesById[categoryId]
-                    ?: return Result.failure(
-                        IllegalStateException("Category not found: $categoryId")
-                    )
-
-                courseList.add(
-                    Course(
-                        id = document.id,
-                        title = document.getString("title").orEmpty(),
-                        code = document.getString("code").orEmpty(),
-                        imageIndex = document.getLong("imageIndex")?.toInt()?.coerceIn(1, 8) ?: 1,
-                        category = category,
-                        term = document.getString("term").orEmpty(),
-                        location = document.getString("location"),
-                        owner = document.getString("owner")?.let { ownerId ->
-                            authRepository.getUser(ownerId).getOrElse { return Result.failure(it) }
-                        } ?: return Result.failure(
-                            IllegalStateException("Owner not found for course: ${document.id}")
-                        )
-                    )
-                )
-            }
-
-            Result.success(courseList)
+            Result.success(
+                courseSnapshot.documents.map { document ->
+                    getCourseFromDocument(document, categoriesById).getOrElse {
+                        return Result.failure(it)
+                    }
+                }
+            )
         } catch (exception: Exception) {
             Result.failure(exception)
+        }
+    }
+
+    suspend fun getCourseById(courseId: String): Result<Course?> {
+        return try {
+            val document = courses.document(courseId).get().await()
+            if (!document.exists()) {
+                return Result.success(null)
+            }
+
+            val categories = getListOfCategories().getOrElse { return Result.failure(it) }
+            getCourseFromDocument(document, categories.associateBy { it.id })
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+    private suspend fun getCourseFromDocument(
+        document: DocumentSnapshot,
+        categoriesById: Map<String, Category>
+    ): Result<Course> {
+        val categoryId = document.getString("category").orEmpty()
+        val category = categoriesById[categoryId]
+            ?: return Result.failure(IllegalStateException("Category not found: $categoryId"))
+        val ownerId = document.getString("owner")
+            ?: return Result.failure(
+                IllegalStateException("Owner not found for course: ${document.id}")
+            )
+
+        return authRepository.getUser(ownerId).map { owner ->
+            Course(
+                id = document.id,
+                title = document.getString("title").orEmpty(),
+                code = document.getString("code").orEmpty(),
+                imageIndex = document.getLong("imageIndex")?.toInt()?.coerceIn(1, 8) ?: 1,
+                category = category,
+                term = document.getString("term").orEmpty(),
+                location = document.getString("location"),
+                owner = owner
+            )
         }
     }
 
