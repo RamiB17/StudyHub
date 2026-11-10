@@ -1,5 +1,6 @@
-package com.example.studyhub.ui.student
+package com.example.studyhub.ui.student.course
 
+import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -113,7 +114,7 @@ fun CourseComponent(
     }
 }
 
-internal fun getCourseImage(context: android.content.Context, imagePath: String): Int {
+internal fun getCourseImage(context: Context, imagePath: String): Int {
     val imageName = imagePath
         .substringAfterLast('/')
         .substringBeforeLast('.')

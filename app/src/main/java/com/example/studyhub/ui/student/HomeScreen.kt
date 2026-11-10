@@ -28,6 +28,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.studyhub.data.FirebaseAuthRepository
 import com.example.studyhub.ui.UserUiState
 import com.example.studyhub.ui.UserViewModel
+import com.example.studyhub.ui.student.course.CourseListComponent
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

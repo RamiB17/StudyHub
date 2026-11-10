@@ -1,9 +1,10 @@
-package com.example.studyhub.ui.student
+package com.example.studyhub.ui.student.course
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -37,8 +37,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -344,11 +344,11 @@ fun CreateCourseScreen(
                                 term = term,
                                 location = location,
                                 owner = course?.owner ?: auth.getCurrentUser().getOrNull()
-                                    ?: run {
-                                        error = "Unable to identify the course owner"
-                                        isLoading = false
-                                        return@launch
-                                    }
+                                ?: run {
+                                    error = "Unable to identify the course owner"
+                                    isLoading = false
+                                    return@launch
+                                }
                             )
                             val result = if (isEditMode) {
                                 repository.updateCourse(savedCourse)

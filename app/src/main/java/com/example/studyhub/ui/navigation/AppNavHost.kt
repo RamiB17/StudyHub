@@ -14,10 +14,10 @@ import com.example.studyhub.ui.admin.AdminStudentGroupsScreen
 import com.example.studyhub.ui.admin.AdminUsersScreen
 import com.example.studyhub.ui.login.CreateAccountScreen
 import com.example.studyhub.ui.login.LoginScreen
-import com.example.studyhub.ui.screens.courses.CourseDetailsScreen
-import com.example.studyhub.ui.student.CreateCourseScreen
-import com.example.studyhub.ui.student.EditCourseScreen
 import com.example.studyhub.ui.student.HomeScreen
+import com.example.studyhub.ui.student.course.CourseDetailsScreen
+import com.example.studyhub.ui.student.course.CreateCourseScreen
+import com.example.studyhub.ui.student.course.EditCourseScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
