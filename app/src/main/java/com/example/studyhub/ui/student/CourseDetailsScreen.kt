@@ -35,6 +35,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,10 +50,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.studyhub.data.FirebaseModelRepository
 import com.example.studyhub.models.Course
 import com.example.studyhub.ui.student.CourseDetailsUiState
 import com.example.studyhub.ui.student.CourseDetailsViewModel
 import com.example.studyhub.ui.student.getCourseImage
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,8 +91,31 @@ fun CourseDetailsScreen(
 @Composable
 private fun CourseDetailsContent(
     course: Course,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    repository: FirebaseModelRepository = FirebaseModelRepository()
 ) {
+    val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf<String?>(null) }
+
+    fun deleteCourse(course: Course) {
+        error = null
+        scope.launch {
+            try {
+                repository.deleteCourse(course)
+                    .onSuccess {
+                        if (error == null) {
+                            onBackClick()
+                        }
+                    }
+                    .onFailure {
+                        error = it.message ?: "Unable to delete course"
+                    }
+            } catch (e: Exception) {
+                error = e.message ?: "Unable to delete course"
+            }
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -263,7 +292,7 @@ private fun CourseDetailsContent(
                 }
 
                 Button(
-                    onClick = { /* TODO: */ },
+                    onClick = { deleteCourse(course) },
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
