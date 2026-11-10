@@ -314,6 +314,13 @@ private fun CourseDetailsContent(
                     Text(text = "Delete")
                 }
             }
+            error?.let { errorMessage ->
+                Text(
+                    text = errorMessage,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
 
         }
     }
