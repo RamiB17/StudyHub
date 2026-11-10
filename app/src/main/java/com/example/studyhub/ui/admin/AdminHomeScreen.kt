@@ -7,16 +7,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.studyhub.data.FirebaseAuthRepository
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminHomeScreen(
     onSignOut: () -> Unit,
@@ -25,19 +31,34 @@ fun AdminHomeScreen(
     onNavigateToStudentGroups: () -> Unit,
     authRepository: FirebaseAuthRepository = FirebaseAuthRepository()
 ) {
-    Scaffold { innerPadding ->
+    Scaffold(topBar = {
+        TopAppBar(
+            title = {
+                Text("Admin Dashboard")
+            },
+            actions = {
+                IconButton(
+                    onClick = {
+                        authRepository.signOut()
+                        onSignOut()
+                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Sign out"
+                    )
+                }
+            }
+        )
+    }
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(24.dp),
+                .padding(5.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                text = "Admin Dashboard",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
             Text(
                 text = "Welcome admin!",
                 style = MaterialTheme.typography.bodyLarge,
@@ -66,16 +87,6 @@ fun AdminHomeScreen(
             }
 
             Spacer(modifier = Modifier.height(8.dp))
-
-            Button(
-                onClick = {
-                    authRepository.signOut()
-                    onSignOut()
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Sign out")
-            }
         }
     }
 }
