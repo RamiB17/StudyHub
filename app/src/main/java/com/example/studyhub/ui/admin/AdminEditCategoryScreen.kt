@@ -45,12 +45,14 @@ fun AdminEditCategoryRoute(
             onUpdateCategory = { onCategoryUpdated() },
             repository = repository
         )
+
         error != null -> Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = androidx.compose.ui.Alignment.Center
         ) {
             Text(text = error!!, color = MaterialTheme.colorScheme.error)
         }
+
         else -> Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = androidx.compose.ui.Alignment.Center

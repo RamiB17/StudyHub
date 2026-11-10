@@ -18,6 +18,9 @@ import com.example.studyhub.ui.student.HomeScreen
 import com.example.studyhub.ui.student.course.CourseDetailsScreen
 import com.example.studyhub.ui.student.course.CreateCourseScreen
 import com.example.studyhub.ui.student.course.EditCourseScreen
+import com.example.studyhub.ui.student.task.CreateTaskRoute
+import com.example.studyhub.ui.student.task.EditTaskScreen
+import com.example.studyhub.ui.student.task.TaskScreen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -62,6 +65,15 @@ data class EditCourseScreenRoute(
 data class CourseDetailsScreenRoute(
     val courseId: String
 )
+
+@Serializable
+data class TaskScreenRoute(val courseId: String)
+
+@Serializable
+data class CreateTaskScreenRoute(val courseId: String)
+
+@Serializable
+data class EditTaskScreenRoute(val taskId: String)
 
 @Composable
 fun AppNavHost() {
@@ -207,7 +219,40 @@ fun AppNavHost() {
                 onBackClick = navController::popBackStack,
                 onEditClick = { course ->
                     navController.navigate(EditCourseScreenRoute(course.id))
+                },
+                onTasksClick = { course ->
+                    navController.navigate(TaskScreenRoute(course.id))
                 }
+            )
+        }
+
+        composable<TaskScreenRoute> { backStackEntry ->
+            val route = backStackEntry.toRoute<TaskScreenRoute>()
+            TaskScreen(
+                courseId = route.courseId,
+                onNavigateBack = navController::popBackStack,
+                onCreateTask = { navController.navigate(CreateTaskScreenRoute(route.courseId)) },
+                onEditTask = { task ->
+                    navController.navigate(EditTaskScreenRoute(task.id))
+                }
+            )
+        }
+
+        composable<CreateTaskScreenRoute> { backStackEntry ->
+            val route = backStackEntry.toRoute<CreateTaskScreenRoute>()
+            CreateTaskRoute(
+                courseId = route.courseId,
+                onNavigateBack = navController::popBackStack,
+                onSaved = { navController.popBackStack() }
+            )
+        }
+
+        composable<EditTaskScreenRoute> { backStackEntry ->
+            val route = backStackEntry.toRoute<EditTaskScreenRoute>()
+            EditTaskScreen(
+                taskId = route.taskId,
+                onNavigateBack = navController::popBackStack,
+                onSaved = { navController.popBackStack() }
             )
         }
     }

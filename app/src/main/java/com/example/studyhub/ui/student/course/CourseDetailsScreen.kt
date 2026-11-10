@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
@@ -61,7 +61,8 @@ import kotlinx.coroutines.launch
 fun CourseDetailsScreen(
     courseId: String,
     onBackClick: () -> Unit,
-    onEditClick: (Course) -> Unit = {}
+    onEditClick: (Course) -> Unit = {},
+    onTasksClick: (Course) -> Unit = {}
 ) {
     val viewModel: CourseDetailsViewModel = viewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -84,7 +85,7 @@ fun CourseDetailsScreen(
         }
 
         is CourseDetailsUiState.Success -> {
-            CourseDetailsContent(state.course, onBackClick, onEditClick)
+            CourseDetailsContent(state.course, onBackClick, onEditClick, onTasksClick)
         }
     }
 }
@@ -95,6 +96,7 @@ private fun CourseDetailsContent(
     course: Course,
     onBackClick: () -> Unit,
     onEditClick: (Course) -> Unit,
+    onTasksClick: (Course) -> Unit,
     repository: FirebaseModelRepository = FirebaseModelRepository()
 ) {
     val scope = rememberCoroutineScope()
@@ -126,7 +128,7 @@ private fun CourseDetailsContent(
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back"
                         )
                     }
@@ -288,6 +290,13 @@ private fun CourseDetailsContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Button(
+                    onClick = { onTasksClick(course) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(text = "Tasks")
+                }
+
+                Button(
                     onClick = { onEditClick(course) },
                     modifier = Modifier.weight(1f)
                 ) {
@@ -303,13 +312,6 @@ private fun CourseDetailsContent(
                     )
                 ) {
                     Text(text = "Delete")
-                }
-
-                Button(
-                    onClick = { /* TODO: */ },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(text = "Tasks")
                 }
             }
 

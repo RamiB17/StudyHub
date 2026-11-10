@@ -7,6 +7,7 @@ import java.util.Date
 @Serializable
 data class Task(
     val id: String,
+    val course: Course,
     val title: String,
     val description: String,
     val status: String,

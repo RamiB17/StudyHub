@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,26 +66,33 @@ fun HomeScreen(
             is UserUiState.Success -> {
                 val user = state.user
                 Text("Welcome ${user.username} ! You are logged in as `${user.role.name}`.")
-                Scaffold(topBar = {
-                    TopAppBar(
-                        title = {
-                            Text("Home")
-                        },
-                        actions = {
-                            IconButton(
-                                onClick = {
-                                    authRepository.signOut()
-                                    onSignOut()
+                Scaffold(
+                    topBar = {
+                        TopAppBar(
+                            title = {
+                                Text("Home")
+                            },
+                            actions = {
+                                IconButton(
+                                    onClick = {
+                                        authRepository.signOut()
+                                        onSignOut()
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Sign out"
+                                    )
                                 }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "Sign out"
-                                )
                             }
+                        )
+                    },
+                    floatingActionButton = {
+                        FloatingActionButton(onClick = onNavigateToCreateCourse) {
+                            Icon(Icons.Default.Add, "Create Course")
                         }
-                    )
-                }) { innerPadding ->
+                    }
+                ) { innerPadding ->
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -96,13 +105,6 @@ fun HomeScreen(
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-
-                        Button(
-                            onClick = onNavigateToCreateCourse,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Create Course")
-                        }
 
                         CourseListComponent(
                             modifier = Modifier

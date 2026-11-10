@@ -240,6 +240,7 @@ class FirebaseModelRepository(
 
     fun taskMapping(task: Task): Map<String, Any?> {
         return mapOf(
+            "courseId" to task.course.id,
             "title" to task.title,
             "description" to task.description,
             "status" to task.status,
@@ -250,6 +251,8 @@ class FirebaseModelRepository(
     suspend fun getListOfTasks(courseId: String): Result<List<Task>> {
         return try {
             val taskSnapshot = tasks.whereEqualTo("courseId", courseId).get().await()
+            val course = getCourseById(courseId).getOrElse { return Result.failure(it) }
+                ?: return Result.failure(IllegalStateException("Course not found: $courseId"))
 
             val taskList = taskSnapshot.documents.mapNotNull { document ->
                 val timestamp = document.getTimestamp("dueDate")
@@ -258,6 +261,7 @@ class FirebaseModelRepository(
                 val dueDate = timestamp.toDate()
                 Task(
                     id = document.id,
+                    course = course,
                     title = document.getString("title").orEmpty(),
                     description = document.getString("description").orEmpty(),
                     status = document.getString("status").orEmpty(),
@@ -277,10 +281,15 @@ class FirebaseModelRepository(
             if (documentSnapshot.exists()) {
                 val timestamp = documentSnapshot.getTimestamp("dueDate")
                     ?: throw IllegalStateException("Missing dueDate")
+                val courseId = documentSnapshot.getString("courseId")
+                    ?: throw IllegalStateException("Missing courseId")
+                val course = getCourseById(courseId).getOrElse { return Result.failure(it) }
+                    ?: return Result.failure(IllegalStateException("Course not found: $courseId"))
 
                 val dueDate = timestamp.toDate()
                 val task = Task(
                     id = documentSnapshot.id,
+                    course = course,
                     title = documentSnapshot.getString("title").orEmpty(),
                     description = documentSnapshot.getString("description").orEmpty(),
                     status = documentSnapshot.getString("status").orEmpty(),
@@ -295,7 +304,7 @@ class FirebaseModelRepository(
         }
     }
 
-    suspend fun createTask(task: Task, courseId: String): Result<Unit> {
+    suspend fun createTask(task: Task): Result<Unit> {
         return try {
             val taskData = taskMapping(task)
             firestore.collection("tasks")
