@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -37,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -54,20 +56,23 @@ import kotlinx.coroutines.launch
 @Composable
 fun CreateCourseScreen(
     onNavigateBack: () -> Unit,
+    course: Course? = null,
     onCreateCourse: (course: Course) -> Unit = {},
+    onUpdateCourse: (course: Course) -> Unit = {},
     repository: FirebaseModelRepository = remember { FirebaseModelRepository() },
     auth: FirebaseAuthRepository = FirebaseAuthRepository()
 ) {
-    var title by remember { mutableStateOf("") }
-    var code by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf<Category?>(null) }
+    val isEditMode = course != null
+    var title by remember(course) { mutableStateOf(course?.title.orEmpty()) }
+    var code by remember(course) { mutableStateOf(course?.code.orEmpty()) }
+    var selectedCategory by remember(course) { mutableStateOf(course?.category) }
     var categories by remember { mutableStateOf<List<Category>>(emptyList()) }
     var isCategoryMenuExpanded by remember { mutableStateOf(false) }
     var isLoadingCategories by remember { mutableStateOf(true) }
     var categoryLoadError by remember { mutableStateOf<String?>(null) }
-    var term by remember { mutableStateOf("") }
-    var location by remember { mutableStateOf("") }
-    var imageIndex by remember { mutableStateOf(1) }
+    var term by remember(course) { mutableStateOf(course?.term.orEmpty()) }
+    var location by remember(course) { mutableStateOf(course?.location.orEmpty()) }
+    var imageIndex by remember(course) { mutableStateOf(course?.imageIndex ?: 1) }
 
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
@@ -92,13 +97,21 @@ fun CreateCourseScreen(
             .onFailure {
                 categoryLoadError = it.message ?: "Unable to load categories"
             }
+
         isLoadingCategories = false
+    }
+
+    LaunchedEffect(categories, course) {
+        if (course != null) {
+            selectedCategory = categories.firstOrNull { it.id == course.category.id }
+                ?: course.category
+        }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Create Course") },
+                title = { Text(if (isEditMode) "Edit Course" else "Create Course") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -322,21 +335,34 @@ fun CreateCourseScreen(
                                 isLoading = false
                                 return@launch
                             }
-                            val course = Course(
-                                id = "0",
+                            val savedCourse = Course(
+                                id = course?.id ?: "0",
                                 title = title,
                                 code = code,
                                 imageIndex = imageIndex,
                                 category = category,
                                 term = term,
                                 location = location,
-                                owner = auth.getCurrentUser().getOrNull() ?: return@launch
+                                owner = course?.owner ?: auth.getCurrentUser().getOrNull()
+                                    ?: run {
+                                        error = "Unable to identify the course owner"
+                                        isLoading = false
+                                        return@launch
+                                    }
                             )
-                            val result = repository.createCourse(course)
+                            val result = if (isEditMode) {
+                                repository.updateCourse(savedCourse)
+                            } else {
+                                repository.createCourse(savedCourse)
+                            }
 
                             result
                                 .onSuccess {
-                                    onCreateCourse(course)
+                                    if (isEditMode) {
+                                        onUpdateCourse(savedCourse)
+                                    } else {
+                                        onCreateCourse(savedCourse)
+                                    }
                                 }
                                 .onFailure {
                                     error =
@@ -352,7 +378,7 @@ fun CreateCourseScreen(
                 if (isLoading) {
                     CircularProgressIndicator()
                 } else {
-                    Text("Create a course")
+                    Text(if (isEditMode) "Save changes" else "Create a course")
                 }
             }
 
@@ -361,6 +387,64 @@ fun CreateCourseScreen(
                     text = it,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun EditCourseScreen(
+    courseId: String,
+    onNavigateBack: () -> Unit,
+    onCourseUpdated: (Course) -> Unit,
+    repository: FirebaseModelRepository = remember { FirebaseModelRepository() }
+) {
+    var course by remember(courseId) { mutableStateOf<Course?>(null) }
+    var error by remember(courseId) { mutableStateOf<String?>(null) }
+    var isLoading by remember(courseId) { mutableStateOf(true) }
+
+    LaunchedEffect(courseId, repository) {
+        repository.getCourseById(courseId)
+            .onSuccess {
+                course = it
+                if (it == null) {
+                    error = "Course not found"
+                }
+            }
+            .onFailure {
+                error = it.message ?: "Unable to load course"
+            }
+        isLoading = false
+    }
+
+    when {
+        isLoading -> {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        }
+
+        course != null -> {
+            CreateCourseScreen(
+                onNavigateBack = onNavigateBack,
+                course = course,
+                onUpdateCourse = onCourseUpdated,
+                repository = repository
+            )
+        }
+
+        else -> {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = error ?: "Unable to load course",
+                    color = MaterialTheme.colorScheme.error
                 )
             }
         }

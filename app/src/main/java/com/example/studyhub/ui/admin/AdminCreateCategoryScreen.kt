@@ -34,11 +34,14 @@ import kotlinx.coroutines.launch
 @Composable
 fun AdminCreateCategoryScreen(
     onNavigateBack: () -> Unit,
+    category: Category? = null,
     onCreateCategory: (name: String, description: String) -> Unit = { _, _ -> },
+    onUpdateCategory: (category: Category) -> Unit = {},
     repository: FirebaseModelRepository = remember { FirebaseModelRepository() }
 ) {
-    var name by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
+    val isEditMode = category != null
+    var name by remember(category) { mutableStateOf(category?.name.orEmpty()) }
+    var description by remember(category) { mutableStateOf(category?.description.orEmpty()) }
     val scope = rememberCoroutineScope()
     var error by remember { mutableStateOf<String?>(null) }
     var nameError by remember { mutableStateOf(false) }
@@ -50,7 +53,7 @@ fun AdminCreateCategoryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Create category") },
+                title = { Text(if (isEditMode) "Edit category" else "Create category") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -129,11 +132,24 @@ fun AdminCreateCategoryScreen(
                         error = null
                         isLoading = true
                         scope.launch {
-                            val result = repository.createCategory(Category("0", name, description))
+                            val savedCategory = Category(
+                                id = category?.id ?: "0",
+                                name = name.trim(),
+                                description = description.trim()
+                            )
+                            val result = if (isEditMode) {
+                                repository.updateCategory(savedCategory)
+                            } else {
+                                repository.createCategory(savedCategory)
+                            }
 
                             result
                                 .onSuccess {
-                                    onCreateCategory(name, description)
+                                    if (isEditMode) {
+                                        onUpdateCategory(savedCategory)
+                                    } else {
+                                        onCreateCategory(name, description)
+                                    }
                                 }
                                 .onFailure {
                                     error =
@@ -149,7 +165,7 @@ fun AdminCreateCategoryScreen(
                 if (isLoading) {
                     CircularProgressIndicator()
                 } else {
-                    Text("Create category")
+                    Text(if (isEditMode) "Save changes" else "Create category")
                 }
             }
 

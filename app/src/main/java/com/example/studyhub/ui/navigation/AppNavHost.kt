@@ -16,6 +16,7 @@ import com.example.studyhub.ui.login.CreateAccountScreen
 import com.example.studyhub.ui.login.LoginScreen
 import com.example.studyhub.ui.screens.courses.CourseDetailsScreen
 import com.example.studyhub.ui.student.CreateCourseScreen
+import com.example.studyhub.ui.student.EditCourseScreen
 import com.example.studyhub.ui.student.HomeScreen
 import kotlinx.serialization.Serializable
 
@@ -51,6 +52,11 @@ object AdminStudentGroupsScreenRoute
 
 @Serializable
 object CreateCourseScreenRoute
+
+@Serializable
+data class EditCourseScreenRoute(
+    val courseId: String
+)
 
 @Serializable
 data class CourseDetailsScreenRoute(
@@ -184,12 +190,24 @@ fun AppNavHost() {
             )
         }
 
+        composable<EditCourseScreenRoute> { backStackEntry ->
+            val route = backStackEntry.toRoute<EditCourseScreenRoute>()
+            EditCourseScreen(
+                courseId = route.courseId,
+                onNavigateBack = navController::popBackStack,
+                onCourseUpdated = { navController.popBackStack() }
+            )
+        }
+
         composable<CourseDetailsScreenRoute> { backStackEntry ->
             val route = backStackEntry.toRoute<CourseDetailsScreenRoute>()
 
             CourseDetailsScreen(
                 courseId = route.courseId,
-                onBackClick = navController::popBackStack
+                onBackClick = navController::popBackStack,
+                onEditClick = { course ->
+                    navController.navigate(EditCourseScreenRoute(course.id))
+                }
             )
         }
     }

@@ -61,7 +61,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun CourseDetailsScreen(
     courseId: String,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onEditClick: (Course) -> Unit = {}
 ) {
     val viewModel: CourseDetailsViewModel = viewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -83,7 +84,9 @@ fun CourseDetailsScreen(
             }
         }
 
-        is CourseDetailsUiState.Success -> CourseDetailsContent(state.course, onBackClick)
+        is CourseDetailsUiState.Success -> {
+            CourseDetailsContent(state.course, onBackClick, onEditClick)
+        }
     }
 }
 
@@ -92,6 +95,7 @@ fun CourseDetailsScreen(
 private fun CourseDetailsContent(
     course: Course,
     onBackClick: () -> Unit,
+    onEditClick: (Course) -> Unit,
     repository: FirebaseModelRepository = FirebaseModelRepository()
 ) {
     val scope = rememberCoroutineScope()
@@ -285,7 +289,7 @@ private fun CourseDetailsContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Button(
-                    onClick = { /* TODO:  */ },
+                    onClick = { onEditClick(course) },
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(text = "Edit")
