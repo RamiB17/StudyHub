@@ -14,7 +14,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.studyhub.data.FirebaseModelRepository
 import com.example.studyhub.models.Task
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -55,7 +58,9 @@ fun TaskScreen(
     var tasks by remember { mutableStateOf<List<Task>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var refreshKey by remember { mutableStateOf(0) }
+    var taskToDelete by remember { mutableStateOf<Task?>(null) }
     val scope = rememberCoroutineScope()
+    val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
 
     fun loadTasks() {
         tasks = null
@@ -129,12 +134,9 @@ fun TaskScreen(
                         TaskCard(
                             task = task,
                             onEdit = { onEditTask(task) },
+                            canDelete = task.createdBy?.id == currentUserId,
                             onDelete = {
-                                scope.launch {
-                                    repository.deleteTask(task.id)
-                                        .onSuccess { loadTasks() }
-                                        .onFailure { error = it.message ?: "Unable to delete task" }
-                                }
+                                taskToDelete = task
                             }
                         )
                     }
@@ -142,10 +144,42 @@ fun TaskScreen(
             }
         }
     }
+
+    taskToDelete?.let { task ->
+        AlertDialog(
+            onDismissRequest = { taskToDelete = null },
+            title = { Text("Delete task?") },
+            text = { Text("Are you sure you want to delete this task?") },
+            dismissButton = {
+                Button(onClick = { taskToDelete = null }) { Text("Cancel") }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        taskToDelete = null
+                        scope.launch {
+                            repository.deleteTask(task.id)
+                                .onSuccess { loadTasks() }
+                                .onFailure { error = it.message ?: "Unable to delete task" }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) { Text("Delete") }
+            }
+        )
+    }
 }
 
 @Composable
-private fun TaskCard(task: Task, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun TaskCard(
+    task: Task,
+    canDelete: Boolean,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
     Card(Modifier.fillMaxWidth()) {
         Column(
             Modifier.padding(16.dp),
@@ -161,8 +195,10 @@ private fun TaskCard(task: Task, onEdit: () -> Unit, onDelete: () -> Unit) {
                 IconButton(onClick = onEdit) {
                     Icon(Icons.Default.Edit, "Edit task")
                 }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, "Delete task")
+                if (canDelete) {
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Default.Delete, "Delete task")
+                    }
                 }
             }
         }

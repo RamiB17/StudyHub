@@ -13,4 +13,5 @@ data class Task(
     val status: String,
     @Contextual
     val dueDate: Date,
+    val createdBy: User? = null,
 ) 

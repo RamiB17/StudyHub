@@ -4,8 +4,8 @@ import com.example.studyhub.models.Category
 import com.example.studyhub.models.Course
 import com.example.studyhub.models.Task
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 
 class FirebaseModelRepository(
@@ -167,10 +167,19 @@ class FirebaseModelRepository(
         }
 
         return try {
-            firestore.collection("courses")
-                .document(course.id)
-                .delete()
+            val tasks = firestore.collection("tasks")
+                .whereEqualTo("courseId", course.id)
+                .get()
                 .await()
+
+            firestore.runBatch { batch ->
+                tasks.documents.forEach { document ->
+                    batch.delete(document.reference)
+                }
+                batch.delete(
+                    firestore.collection("courses").document(course.id)
+                )
+            }.await()
 
             Result.success(Unit)
         } catch (exception: Exception) {
@@ -244,7 +253,8 @@ class FirebaseModelRepository(
             "title" to task.title,
             "description" to task.description,
             "status" to task.status,
-            "dueDate" to task.dueDate
+            "dueDate" to task.dueDate,
+            "createdBy" to task.createdBy?.id
         )
     }
 
@@ -257,6 +267,12 @@ class FirebaseModelRepository(
             val taskList = taskSnapshot.documents.mapNotNull { document ->
                 val timestamp = document.getTimestamp("dueDate")
                     ?: throw IllegalStateException("Missing dueDate")
+                val createdById = document.getString("createdBy")
+                val createdBy = if (createdById.isNullOrBlank()) {
+                    null
+                } else {
+                    authRepository.getUser(createdById).getOrElse { return Result.failure(it) }
+                }
 
                 val dueDate = timestamp.toDate()
                 Task(
@@ -266,6 +282,7 @@ class FirebaseModelRepository(
                     description = document.getString("description").orEmpty(),
                     status = document.getString("status").orEmpty(),
                     dueDate = dueDate,
+                    createdBy = createdBy,
                 )
             }
 
@@ -285,6 +302,12 @@ class FirebaseModelRepository(
                     ?: throw IllegalStateException("Missing courseId")
                 val course = getCourseById(courseId).getOrElse { return Result.failure(it) }
                     ?: return Result.failure(IllegalStateException("Course not found: $courseId"))
+                val createdById = documentSnapshot.getString("createdBy")
+                val createdBy = if (createdById.isNullOrBlank()) {
+                    null
+                } else {
+                    authRepository.getUser(createdById).getOrElse { return Result.failure(it) }
+                }
 
                 val dueDate = timestamp.toDate()
                 val task = Task(
@@ -294,6 +317,7 @@ class FirebaseModelRepository(
                     description = documentSnapshot.getString("description").orEmpty(),
                     status = documentSnapshot.getString("status").orEmpty(),
                     dueDate = dueDate,
+                    createdBy = createdBy,
                 )
                 Result.success(task)
             } else {
@@ -306,7 +330,11 @@ class FirebaseModelRepository(
 
     suspend fun createTask(task: Task): Result<Unit> {
         return try {
-            val taskData = taskMapping(task)
+            val currentUserId = auth.currentUser?.uid
+                ?: return Result.failure(Exception("You must be logged in to create a task"))
+            val currentUser = authRepository.getUser(currentUserId)
+                .getOrElse { return Result.failure(it) }
+            val taskData = taskMapping(task.copy(createdBy = currentUser))
             firestore.collection("tasks")
                 .add(taskData)
                 .await()
@@ -319,10 +347,16 @@ class FirebaseModelRepository(
 
     suspend fun updateTask(task: Task): Result<Unit> {
         return try {
-            val taskData = taskMapping(task)
+            val currentUserId = auth.currentUser?.uid
+                ?: return Result.failure(Exception("You must be logged in to update a task"))
+            val taskData = if (task.createdBy?.id == currentUserId) {
+                taskMapping(task)
+            } else {
+                mapOf("status" to task.status)
+            }
             firestore.collection("tasks")
                 .document(task.id)
-                .set(taskData)
+                .update(taskData)
                 .await()
 
             Result.success(Unit)
@@ -333,10 +367,16 @@ class FirebaseModelRepository(
 
     suspend fun deleteTask(taskId: String): Result<Unit> {
         return try {
-            firestore.collection("tasks")
-                .document(taskId)
-                .delete()
-                .await()
+            val currentUserId = auth.currentUser?.uid
+                ?: return Result.failure(Exception("You must be logged in to delete a task"))
+            val taskDocument = tasks.document(taskId).get().await()
+            if (!taskDocument.exists()) {
+                return Result.failure(Exception("Task not found"))
+            }
+            if (taskDocument.getString("createdBy") != currentUserId) {
+                return Result.failure(Exception("You are not the creator of this task"))
+            }
+            taskDocument.reference.delete().await()
 
             Result.success(Unit)
         } catch (exception: Exception) {

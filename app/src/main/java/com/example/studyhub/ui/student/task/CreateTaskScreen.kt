@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.example.studyhub.data.FirebaseModelRepository
 import com.example.studyhub.models.Course
 import com.example.studyhub.models.Task
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import java.text.ParseException
 import java.text.SimpleDateFormat
@@ -78,9 +79,10 @@ fun CreateTaskScreen(
     repository: FirebaseModelRepository = remember { FirebaseModelRepository() }
 ) {
     val editMode = task != null
+    val canEditAllFields = task?.createdBy?.id == FirebaseAuth.getInstance().currentUser?.uid
     var title by remember(task) { mutableStateOf(task?.title.orEmpty()) }
     var description by remember(task) { mutableStateOf(task?.description.orEmpty()) }
-    var status by remember(task) { mutableStateOf(task?.status ?: "To do") }
+    var status by remember(task) { mutableStateOf(task?.status ?: "Not Completed") }
     var dueDate by remember(task) {
         mutableStateOf(task?.let { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(it.dueDate) }
             .orEmpty())
@@ -124,7 +126,7 @@ fun CreateTaskScreen(
                 },
                 label = { Text("Title") },
                 singleLine = true,
-                enabled = !saving,
+                enabled = !saving && (!editMode || canEditAllFields),
                 isError = titleError,
                 supportingText = {
                     if (titleError) {
@@ -148,7 +150,7 @@ fun CreateTaskScreen(
                     descriptionError = false
                 },
                 label = { Text("Description") },
-                enabled = !saving,
+                enabled = !saving && (!editMode || canEditAllFields),
                 isError = descriptionError,
                 supportingText = {
                     if (descriptionError) {
@@ -193,7 +195,7 @@ fun CreateTaskScreen(
                 },
                 label = { Text("Due date (yyyy-MM-dd)") },
                 singleLine = true,
-                enabled = !saving,
+                enabled = !saving && (!editMode || canEditAllFields),
                 isError = dueDateError,
                 supportingText = {
                     if (dueDateError) {
@@ -228,7 +230,8 @@ fun CreateTaskScreen(
                             title = title.trim(),
                             description = description.trim(),
                             status = status,
-                            dueDate = parsedDate
+                            dueDate = parsedDate,
+                            createdBy = task?.createdBy
                         )
                         scope.launch {
                             val result = if (editMode) {
