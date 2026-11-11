@@ -38,7 +38,32 @@ class Category {
   + description : String
 }
 
+class Course {
+  + id : String
+  + title : String
+  + code : String
+  + category : Category
+  + term: String
+  + location: String?
+  + owner: User
+  + imageIndex: Int = 1
+}
+
+class Task {
+  + id : String
+  + title : String
+  + course : Course
+  + description : String
+  + dueDate : DateTime
+  + status: String
+  + createdBy: User
+}
+
 User "*" --> "1" UserRole : role
 UserRole "1..*" --> "1..*" Permission : permissions
 User ..> Permission : checks
+Course "*" --> "1" Category : category
+Course "*" --> "1" User : owner
+Course "*" --> "0..*" Task : tasks
+
 @enduml
