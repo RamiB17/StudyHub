@@ -54,7 +54,7 @@ class Task {
   + title : String
   + course : Course
   + description : String
-  + dueDate : DateTime
+  + dueDate : Date
   + status: String
   + createdBy: User
 }
@@ -63,7 +63,8 @@ User "*" --> "1" UserRole : role
 UserRole "1..*" --> "1..*" Permission : permissions
 User ..> Permission : checks
 Course "*" --> "1" Category : category
-Course "*" --> "1" User : owner
-Course "*" --> "0..*" Task : tasks
+Course "0..*" --> "1" User : owner
+Course "1" -- "0..*" Task : tasks
+Task "0..*" --> "1" User : createdBy
 
 @enduml
