@@ -19,3 +19,7 @@ You can find our UML code (.puml) in /docs/StudyHub_UML.puml
 ## Notes
 
 After deleting a user, it is not possible to re-use an account email for a new account due to limitation of Firebase Authentication implementation. 
+
+For the UML, our implementation does not use generalization between User and individual roles. Instead, roles are handled separately from the User class, allowing users to be assigned roles dynamically.
+
+This approach provides greater scalability and flexibility, as new roles and permissions can be introduced or modified without significantly changing the existing class structure or refactoring large portions of the codebase. It also separates user information from access-control logic, making the system easier to maintain and extend.
