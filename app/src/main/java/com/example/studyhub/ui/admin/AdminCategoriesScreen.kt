@@ -14,6 +14,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -50,6 +53,7 @@ fun AdminCategoriesScreen(
     var categories by remember { mutableStateOf<List<Category>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var deletingCategoryId by remember { mutableStateOf<String?>(null) }
+    var categoryPendingDeletion by remember { mutableStateOf<Category?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
@@ -159,13 +163,46 @@ fun AdminCategoriesScreen(
                             isDeleting = deletingCategoryId == category.id,
                             onEdit = { onEditCategory(category) },
                             onDelete = {
-                                deleteCategory(category)
+                                categoryPendingDeletion = category
                             }
                         )
                     }
                 }
             }
+
         }
+    }
+
+    categoryPendingDeletion?.let { category ->
+        AlertDialog(
+            onDismissRequest = { categoryPendingDeletion = null },
+            title = { Text("Delete category?") },
+            text = {
+                Text(
+                    "Are you sure you want to delete this category? " +
+                            "All associated courses and tasks will be deleted"
+                )
+            },
+            dismissButton = {
+                Button(onClick = { categoryPendingDeletion = null }) {
+                    Text("Cancel")
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        categoryPendingDeletion = null
+                        deleteCategory(category)
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) {
+                    Text("Delete")
+                }
+            }
+        )
     }
 }
 

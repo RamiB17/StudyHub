@@ -206,6 +206,12 @@ fun CreateCourseScreen(
                             }
 
                             isLoadingCategories -> Text("Loading categories...")
+                            !isEditMode && categories.isEmpty() -> {
+                                Text(
+                                    "An admin needs to create categories before you can " +
+                                            "create a course."
+                                )
+                            }
                         }
                     },
                     trailingIcon = {
@@ -318,7 +324,7 @@ fun CreateCourseScreen(
                 }
             }
             Button(
-                enabled = !isLoading,
+                enabled = !isLoading && (isEditMode || categories.isNotEmpty()),
                 onClick = {
                     titleError = title.isBlank()
                     codeError = code.isBlank()

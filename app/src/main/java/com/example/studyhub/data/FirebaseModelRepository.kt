@@ -62,9 +62,28 @@ class FirebaseModelRepository(
 
     suspend fun deleteCategory(categoryId: String): Result<Unit> {
         return try {
-            firestore.collection("categories")
-                .document(categoryId)
-                .delete()
+            val categoryCourses = courses
+                .whereEqualTo("category", categoryId)
+                .get()
+                .await()
+
+            val categoryTasks = categoryCourses.documents.flatMap { courseDocument ->
+                tasks
+                    .whereEqualTo("courseId", courseDocument.id)
+                    .get()
+                    .await()
+                    .documents
+            }
+
+            firestore.runBatch { batch ->
+                categoryTasks.forEach { taskDocument ->
+                    batch.delete(taskDocument.reference)
+                }
+                categoryCourses.documents.forEach { courseDocument ->
+                    batch.delete(courseDocument.reference)
+                }
+                batch.delete(categories.document(categoryId))
+            }
                 .await()
 
             Result.success(Unit)
