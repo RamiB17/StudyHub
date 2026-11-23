@@ -3,6 +3,7 @@ package com.example.studyhub.ui.student
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -39,7 +40,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.example.studyhub.ui.student.course.CourseListComponent
 import com.example.studyhub.models.studyGroupFinder
-
+import androidx.compose.foundation.layout.heightIn
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -114,9 +116,19 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        val search by viewModel.seach.collectAsStateWithLifcycle()
-                        val groups by viewModel.groups.collectAsStateWithLifecycle()
+                        val search by viewModel.searchTextNow.collectAsStateWithLifecycle()
+                        val groups by viewModel.groupsNow.collectAsStateWithLifecycle()
                         val searchError by viewModel.searchError.collectAsStateWithLifecycle()
+
+                        LaunchedEffect(userId){
+                            viewModel.loadStudyGroups()
+                        }
+                        OutlinedTextField(                            value = search,
+                            onValueChange = {viewModel.updateInSearch(it)},
+                            label={ Text("search by course code, title, and category")},
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                            )
 
                         CourseListComponent(
                             modifier = Modifier
