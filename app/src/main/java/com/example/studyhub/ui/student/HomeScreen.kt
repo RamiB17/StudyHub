@@ -130,6 +130,19 @@ fun HomeScreen(
                             modifier = Modifier.fillMaxWidth()
                             )
 
+                        val query = search.trim()
+                        val matches = groups.filter{
+                            group -> group.code.contains(query, ignoreCase = true)|| group.fieldName.contains(query, ignoreCase =true) || group.title.contains(query, ignoreCase = true)
+                        }
+
+                        LazyColumn(modifier = Modifier.heightIn(max = 160.dp)){
+                            items(matches, key={
+                                it.id})
+                            {
+                                group -> Text("${group.name} .${group.code} .${group.title} . ${group.fieldName}")
+                            }
+                        }
+
                         CourseListComponent(
                             modifier = Modifier
                                 .fillMaxWidth()
