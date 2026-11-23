@@ -7,6 +7,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
+import com.example.studyhub.models.studyGroupFinder
 
 class FirebaseModelRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
@@ -401,6 +402,31 @@ class FirebaseModelRepository(
         } catch (exception: Exception) {
             Result.failure(exception)
         }
+    }
+
+    suspend fun listOfOpenStudyGroups(): Result<List<studyGroupFinder>>{
+        return try{
+            val groupOfClass = firestore.collection("studyGroups")
+                .whereEqualTo("active",true)
+                .get()
+                .await()
+
+            val listOfGroups = groupOfClass.documents.map { document ->
+                studyGroupFinder(
+                    id = document.id,
+                    name = document.getString("name").orEmpty(),
+                    title = document.getString("courseTitle").orEmpty(),
+                    code = document.getString("courseCourse").orEmpty(),
+                    fieldName = document.getString("categoryName").orEmpty(),
+                )
+            }
+            Result.success(listOfGroups)
+        }catch (exception: kotlinx.coroutines.CancellationException){
+            throw exception
+        } catch (exception: Exception){
+            Result.failure(exception)
+        }
+
     }
 
 }
