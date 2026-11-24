@@ -119,40 +119,93 @@ fun HomeScreen(
                         val search by viewModel.searchTextNow.collectAsStateWithLifecycle()
                         val groups by viewModel.groupsNow.collectAsStateWithLifecycle()
                         val searchError by viewModel.searchError.collectAsStateWithLifecycle()
+                        val requestOfMembership by viewModel.reqNow.collectAsStateWithLifecycle()
+                        val membershipError by viewModel.reqErrorNow.collectAsStateWithLifecycle()
+                        val reqBusy by viewModel.reqBusyNow.collectAsStateWithLifecycle()
 
-                        LaunchedEffect(userId){
+
+                        LaunchedEffect(userId) {
                             viewModel.loadStudyGroups()
+                            viewModel.loadMembershipRequests()
                         }
-                        OutlinedTextField(                            value = search,
-                            onValueChange = {viewModel.updateInSearch(it)},
-                            label={ Text("search by course code, title, and category")},
+                        OutlinedTextField(
+                            value = search,
+                            onValueChange = { viewModel.updateInSearch(it) },
+                            label = { Text("search by course code, title, and category") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
-                            )
+                        )
 
                         val query = search.trim()
-                        val matches = groups.filter{
-                            group -> group.code.contains(query, ignoreCase = true)|| group.fieldName.contains(query, ignoreCase =true) || group.title.contains(query, ignoreCase = true)
+                        val matches = groups.filter { group ->
+                            group.code.contains(
+                                query,
+                                ignoreCase = true
+                            ) || group.fieldName.contains(
+                                query,
+                                ignoreCase = true
+                            ) || group.title.contains(query, ignoreCase = true)
                         }
 
-                        LazyColumn(modifier = Modifier.heightIn(max = 160.dp)){
-                            items(matches, key={
-                                it.id})
-                            {
-                                group -> Text("${group.name} .${group.code} .${group.title} . ${group.fieldName}")
+                        LazyColumn(modifier = Modifier.heightIn(max = 160.dp)) {
+                            items(matches, key = {
+                                it.id
+                            })
+                            { group ->
+                                Text("${group.name} .${group.code} .${group.title} . ${group.fieldName}")
                             }
                         }
 
-                        CourseListComponent(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            onCourseClick = { course -> onCourseClick(course.id) }
-                        )
+                        if (searchError.isNotEmpty()) {
+                            Text(searchError)
+                        }
+                        if (membershipError.isNotEmpty()) {
+                            Text(membershipError)
+                        }
+
+                        LazyColumn(modifier = Modifier.heightIn(max = 160.dp)) {
+                            if (requestOfMembership.isNotEmpty()) {
+                                item {
+                                    Text("My requests")
+                                    Button(
+                                        onClick = { viewModel.loadMembershipRequests() },
+                                        enabled = !reqBusy
+                                    ) {
+                                        Text("refresh Status")
+                                    }
+                                }
+                                items(
+                                    requestOfMembership,
+                                    key = { request -> "request - ${request.groupId}" }) { request ->
+                                    Text("${request.groupName} : ${request.status}")
+                                }
+
+                            }
+
+                            items<studyGroupFinder>(
+                                items = matches,
+                                key = { group -> "group-${group.id}" }) { group ->
+                                val savedReq =
+                                    requestOfMembership.find { request ->
+                                        request.groupId == group.id
+                                    }
+                                Column {
+                                    Text("${group.name}_${group.code}_${group.title}_${group.fieldName}")
+                            }
+
+
+
+                                CourseListComponent(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(1f),
+                                    onCourseClick = { course -> onCourseClick(course.id) }
+                                )
+                            }
+                        }
                     }
                 }
+
             }
         }
-
-    }
-}
+}}
