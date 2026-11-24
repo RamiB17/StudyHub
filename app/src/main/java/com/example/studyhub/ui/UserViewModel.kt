@@ -103,7 +103,8 @@ class UserViewModel(
                     }
                     .onFailure {
                         reqError.value = "No requests"
-                    } finally {
+                    }
+            }finally {
                     reqBusy.value = false
                 }
             }
@@ -118,8 +119,8 @@ class UserViewModel(
         viewModelScope.launch{
             try{
                 FirebaseModelRepository().requestForJoining(groupId)
-                    .onSuccess { req ->
-                        requests.value = requests.value + req
+                    .onSuccess { newRequest ->
+                        req.value = req.value + newRequest
                     }
                     .onFailure{
                         exception -> val message = exception.message
