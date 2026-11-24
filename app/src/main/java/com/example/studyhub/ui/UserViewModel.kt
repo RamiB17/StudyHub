@@ -6,6 +6,7 @@ import com.example.studyhub.data.FirebaseAuthRepository
 import com.example.studyhub.data.FirebaseModelRepository
 import com.example.studyhub.models.studyGroupFinder
 import com.example.studyhub.models.User
+import com.example.studyhub.models.requestOfMembership
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -65,5 +66,74 @@ class UserViewModel(
             }
     }
 
+    fun studyGroups(){
+        viewModelScope.launch{
+            searchText.value=""
+            groups.value=emptyList()
+            searchForError.value=""
+
+            FirebaseModelRepository().listOfOpenStudyGroups()
+                .onSuccess{
+                    listOfGroups -> groups.value = listOfGroups
+                }
+                .onFailure{
+                    searchForError.value = "Could not load study groups."
+                }
+        }
+    }
+    private val req = MutableStateFlow<List<requestOfMembership>>(emptyList())
+    val reqNow = req.asStateFlow()
+    private val reqError = MutableStateFlow("")
+    val reqErrorNow = reqError.asStateFlow()
+    private val reqBusy = MutableStateFlow(false)
+    val reqBusyNow=reqBusy.asStateFlow()
+
+    fun loadMembershipRequests(){
+        if(reqBusy.value) {
+            return
+        }
+        reqBusy.value = true
+        reqError.value = ""
+
+        viewModelScope.launch {
+            try {
+                FirebaseModelRepository().getMyMembershipRequests()
+                    .onSuccess { reqBusy ->
+                        req.value = reqBusy
+                    }
+                    .onFailure {
+                        reqError.value = "No requests"
+                    } finally {
+                    reqBusy.value = false
+                }
+            }
+        }
+        fun sendRequest(groupId: String){
+        if(reqBusy.value){
+            return
+        }
+        reqBusy.value =true
+        reqError.value=""
+
+        viewModelScope.launch{
+            try{
+                FirebaseModelRepository().requestForJoining(groupId)
+                    .onSuccess { req ->
+                        requests.value = requests.value + req
+                    }
+                    .onFailure{
+                        exception -> val message = exception.message
+                        if(message == null){
+                            reqError.value = "request message not sent."
+                        }else{
+                            reqError.value =message
+                        }
+                    }
+        }finally{
+            reqBusy.value =false
+            }
+        }
+        }
+    }
 
 }
