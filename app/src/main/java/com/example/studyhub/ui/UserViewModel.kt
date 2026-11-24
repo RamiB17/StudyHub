@@ -3,6 +3,8 @@ package com.example.studyhub.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.studyhub.data.FirebaseAuthRepository
+import com.example.studyhub.data.FirebaseModelRepository
+import com.example.studyhub.models.studyGroupFinder
 import com.example.studyhub.models.User
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,4 +39,31 @@ class UserViewModel(
                 }
         }
     }
+    private val searchText = MutableStateFlow("")
+    val searchTextNow = searchText.asStateFlow()
+
+    private val groups=MutableStateFlow<List<studyGroupFinder>>(emptyList())
+    val groupsNow=groups.asStateFlow()
+
+    private val searchForError = MutableStateFlow("")
+    val searchError = searchForError.asStateFlow()
+
+    fun updateInSearch(text: String){
+        searchText.value=text
+    }
+
+    suspend fun loadStudyGroups(){
+        searchText.value=""
+        groups.value=emptyList()
+        searchForError.value=""
+
+        FirebaseModelRepository().listOfOpenStudyGroups()
+            .onSuccess { listOfGroups -> groups.value = listOfGroups
+            }
+            .onFailure {
+                searchForError.value=" Did not find study group."
+            }
+    }
+
+
 }

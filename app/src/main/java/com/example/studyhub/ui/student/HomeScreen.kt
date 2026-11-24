@@ -3,9 +3,12 @@ package com.example.studyhub.ui.student
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -16,22 +19,29 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.studyhub.data.FirebaseAuthRepository
+import com.example.studyhub.data.FirebaseModelRepository
 import com.example.studyhub.ui.UserUiState
 import com.example.studyhub.ui.UserViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import com.example.studyhub.ui.student.course.CourseListComponent
-
+import com.example.studyhub.models.studyGroupFinder
+import androidx.compose.foundation.layout.heightIn
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -105,6 +115,33 @@ fun HomeScreen(
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+
+                        val search by viewModel.searchTextNow.collectAsStateWithLifecycle()
+                        val groups by viewModel.groupsNow.collectAsStateWithLifecycle()
+                        val searchError by viewModel.searchError.collectAsStateWithLifecycle()
+
+                        LaunchedEffect(userId){
+                            viewModel.loadStudyGroups()
+                        }
+                        OutlinedTextField(                            value = search,
+                            onValueChange = {viewModel.updateInSearch(it)},
+                            label={ Text("search by course code, title, and category")},
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                            )
+
+                        val query = search.trim()
+                        val matches = groups.filter{
+                            group -> group.code.contains(query, ignoreCase = true)|| group.fieldName.contains(query, ignoreCase =true) || group.title.contains(query, ignoreCase = true)
+                        }
+
+                        LazyColumn(modifier = Modifier.heightIn(max = 160.dp)){
+                            items(matches, key={
+                                it.id})
+                            {
+                                group -> Text("${group.name} .${group.code} .${group.title} . ${group.fieldName}")
+                            }
+                        }
 
                         CourseListComponent(
                             modifier = Modifier

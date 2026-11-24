@@ -6,7 +6,13 @@ import com.example.studyhub.models.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.CancellationException
+import com.example.studyhub.models.studyGroupFinder
+import com.example.studyhub.models.requestOfMembership
+
+
 
 class FirebaseModelRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(),
@@ -399,6 +405,103 @@ class FirebaseModelRepository(
 
             Result.success(Unit)
         } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+    suspend fun listOfOpenStudyGroups(): Result<List<studyGroupFinder>>{
+        return try{
+            val groupOfClass = firestore.collection("studyGroups")
+                .whereEqualTo("active",true)
+                .get()
+                .await()
+
+            val listOfGroups = groupOfClass.documents.map { document ->
+                studyGroupFinder(
+                    id = document.id,
+                    name = document.getString("name").orEmpty(),
+                    title = document.getString("courseTitle").orEmpty(),
+                    code = document.getString("courseCourse").orEmpty(),
+                    fieldName = document.getString("categoryName").orEmpty(),
+                )
+            }
+            Result.success(listOfGroups)
+        }catch (exception: kotlinx.coroutines.CancellationException){
+            throw exception
+        } catch (exception: Exception){
+            Result.failure(exception)
+        }
+
+    }
+    suspend fun getMyMembershipRequests(): Result<List<requestOfMembership>> {
+        val user = auth.currentUser
+
+        if(user == null){
+            return Result.failure(Exception("Sign in "))
+        }
+        val id=user.uid
+
+        return try{
+            val groupOfClass = firestore.collection("membershipRequests")
+                .whereEqualTo("student id",id)
+                .get()
+                .await()
+            val newGroup=groupOfClass.documents.map {
+                document -> requestOfMembership(
+                    groupId = document.getString("groupId").orEmpty(),
+                    groupName = document.getString("groupName").orEmpty(),
+                    status=document.getString("stats").orEmpty(),
+                )
+            }
+            Result.success(newGroup)
+        } catch (exception: CancellationException){
+            throw exception
+        } catch (exception: Exception){
+            Result.failure(exception)
+        }
+    }
+    suspend fun requestForJoining (groupId:String): Result<requestOfMembership>{
+        val user = auth.currentUser
+        if(user == null){
+            return Result.failure(Exception("Please sign in first."))
+        }
+
+        val id = user.uid
+        val refGroup = firestore.collection("studyGroups").document(groupId)
+        val refRequest = firestore.collection("membershipRequests").document("${groupId}+${id}")
+
+        return try {
+            val req = firestore.runTransaction { transaction ->
+                val group = transaction.get(refGroup)
+                val requestExist = transaction.get(refRequest)
+
+                check(group.getBoolean("active") == true) {
+                    "No active study group."
+                }
+                check(group.getString("id of leader") != id) {
+                    "Leading group."
+                }
+                check(!requestExist.exists()) {
+                    "Sent request for group"
+                }
+
+                val name = group.getString("name").orEmpty()
+
+                transaction.set(
+                    refRequest, mapOf(
+                        "groupId" to groupId,
+                        "groupName" to name,
+                        "studentId" to id,
+                        "Stats" to "pending",
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                )
+                requestOfMembership(id, name, "pending")
+            }.await()
+            Result.success(req)
+        }catch (exception: CancellationException){
+            throw exception
+        }catch (exception: Exception){
             Result.failure(exception)
         }
     }
