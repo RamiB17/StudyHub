@@ -50,6 +50,7 @@ fun HomeScreen(
     onSignOut: () -> Unit,
     onNavigateToCreateCourse: () -> Unit,
     onCourseClick: (String) -> Unit,
+    onManageGroups: () -> Unit = {},
     authRepository: FirebaseAuthRepository = FirebaseAuthRepository()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -115,6 +116,15 @@ fun HomeScreen(
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+
+                        if (user.role == com.example.studyhub.models.UserRole.GROUP_LEADER) {
+                            Button(
+                                onClick = onManageGroups,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Manage My Study Groups")
+                            }
+                        }
 
                         val search by viewModel.searchTextNow.collectAsStateWithLifecycle()
                         val groups by viewModel.groupsNow.collectAsStateWithLifecycle()

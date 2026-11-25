@@ -21,7 +21,11 @@ import com.example.studyhub.ui.student.course.EditCourseScreen
 import com.example.studyhub.ui.student.task.CreateTaskRoute
 import com.example.studyhub.ui.student.task.EditTaskScreen
 import com.example.studyhub.ui.student.task.TaskScreen
+import com.example.studyhub.ui.student.group.GroupManagementScreen
 import kotlinx.serialization.Serializable
+
+@Serializable
+object GroupManagementRoute
 
 @Serializable
 object LoginRoute
@@ -114,6 +118,9 @@ fun AppNavHost() {
             val route = backStackEntry.toRoute<HomeScreenRoute>()
             HomeScreen(
                 userId = route.userId,
+                onManageGroups = {
+                    navController.navigate(GroupManagementRoute)
+                },
                 onSignOut = {
                     navController.navigate(LoginRoute) {
                         popUpTo(LoginRoute) { inclusive = true }
@@ -126,6 +133,12 @@ fun AppNavHost() {
                 onCourseClick = { courseId ->
                     navController.navigate(CourseDetailsScreenRoute(courseId))
                 }
+            )
+        }
+
+        composable<GroupManagementRoute> {
+            GroupManagementScreen(
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 
