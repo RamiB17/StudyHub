@@ -2,6 +2,7 @@ package com.example.studyhub.data
 
 import com.example.studyhub.models.Category
 import com.example.studyhub.models.Course
+import com.example.studyhub.models.StudyGroup
 import com.example.studyhub.models.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
@@ -22,6 +23,7 @@ class FirebaseModelRepository(
     private val categories = firestore.collection("categories")
     private val courses = firestore.collection("courses")
     private val tasks = firestore.collection("tasks")
+    private val studyGroups = firestore.collection("studyGroups")
 
     // ###### Categories  ######
 
@@ -421,7 +423,7 @@ class FirebaseModelRepository(
                     id = document.id,
                     name = document.getString("name").orEmpty(),
                     title = document.getString("courseTitle").orEmpty(),
-                    code = document.getString("courseCourse").orEmpty(),
+                    code = document.getString("courseCode").orEmpty(),
                     fieldName = document.getString("categoryName").orEmpty(),
                 )
             }
@@ -443,14 +445,14 @@ class FirebaseModelRepository(
 
         return try{
             val groupOfClass = firestore.collection("membershipRequests")
-                .whereEqualTo("student id",id)
+                .whereEqualTo("studentId",id)
                 .get()
                 .await()
             val newGroup=groupOfClass.documents.map {
                 document -> requestOfMembership(
                     groupId = document.getString("groupId").orEmpty(),
                     groupName = document.getString("groupName").orEmpty(),
-                    status=document.getString("stats").orEmpty(),
+                    status=document.getString("status").orEmpty(),
                 )
             }
             Result.success(newGroup)
@@ -478,7 +480,7 @@ class FirebaseModelRepository(
                 check(group.getBoolean("active") == true) {
                     "No active study group."
                 }
-                check(group.getString("id of leader") != id) {
+                check(group.getString("leaderId") != id) {
                     "Leading group."
                 }
                 check(!requestExist.exists()) {
@@ -492,16 +494,263 @@ class FirebaseModelRepository(
                         "groupId" to groupId,
                         "groupName" to name,
                         "studentId" to id,
-                        "Stats" to "pending",
+                        "status" to "pending",
                         "createdAt" to FieldValue.serverTimestamp()
                     )
                 )
-                requestOfMembership(id, name, "pending")
+                requestOfMembership(groupId, name, "pending")
             }.await()
             Result.success(req)
         }catch (exception: CancellationException){
             throw exception
         }catch (exception: Exception){
+            Result.failure(exception)
+        }
+    }
+
+
+    // ###### Study Groups ######
+
+    suspend fun createStudyGroup(
+        group: StudyGroup
+    ): Result<String> {
+        return try {
+            val userId = auth.currentUser?.uid
+                ?: return Result.failure(
+                    Exception("Please sign in first.")
+                )
+
+            val userDocument = firestore.collection("users")
+                .document(userId)
+                .get()
+                .await()
+
+            check(userDocument.getString("role") == "GROUP_LEADER") {
+                "Only group leaders can create study groups."
+            }
+
+            require(group.name.isNotBlank()) {
+                "Group name is required."
+            }
+
+            require(group.capacity > 0) {
+                "Capacity must be greater than zero."
+            }
+
+            require(group.courseId.isNotBlank()) {
+                "Please select a course."
+            }
+
+            val course = courses.document(group.courseId)
+                .get()
+                .await()
+
+            check(course.exists()) {
+                "Course does not exist."
+            }
+
+            val categoryId = course.getString("category").orEmpty()
+
+            val categoryName = if (categoryId.isNotBlank()) {
+                categories.document(categoryId)
+                    .get()
+                    .await()
+                    .getString("name").orEmpty()
+            } else {
+                ""
+            }
+
+            val groupData = mapOf(
+                "name" to group.name.trim(),
+                "description" to group.description,
+                "courseId" to group.courseId,
+                "courseTitle" to course.getString("title").orEmpty(),
+                "courseCode" to course.getString("code").orEmpty(),
+                "categoryName" to categoryName,
+                "leaderId" to userId,
+                "meetingDetails" to group.meetingDetails,
+                "capacity" to group.capacity,
+                "active" to group.active,
+                "memberIds" to emptyList<String>(),
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+
+            val document = studyGroups.add(groupData).await()
+
+            Result.success(document.id)
+
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+
+    suspend fun getMyStudyGroups(): Result<List<StudyGroup>> {
+        return try {
+            val userId = auth.currentUser?.uid
+                ?: return Result.failure(
+                    Exception("Please sign in first.")
+                )
+
+            val documents = studyGroups
+                .whereEqualTo("leaderId", userId)
+                .get()
+                .await()
+
+            val groups = documents.documents.map { document ->
+                StudyGroup(
+                    id = document.id,
+                    name = document.getString("name").orEmpty(),
+                    description = document.getString("description").orEmpty(),
+                    courseId = document.getString("courseId").orEmpty(),
+                    courseTitle = document.getString("courseTitle").orEmpty(),
+                    courseCode = document.getString("courseCode").orEmpty(),
+                    categoryName = document.getString("categoryName").orEmpty(),
+                    leaderId = document.getString("leaderId").orEmpty(),
+                    meetingDetails = document.getString("meetingDetails").orEmpty(),
+                    capacity = document.getLong("capacity")?.toInt() ?: 0,
+                    active = document.getBoolean("active") ?: false,
+                    memberIds = (document.get("memberIds") as? List<*>)
+                        ?.filterIsInstance<String>() ?: emptyList()
+                )
+            }
+
+            Result.success(groups)
+
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+
+    suspend fun updateStudyGroup(
+        group: StudyGroup
+    ): Result<Unit> {
+        return try {
+            val userId = auth.currentUser?.uid
+                ?: return Result.failure(
+                    Exception("Please sign in first.")
+                )
+
+            require(group.name.isNotBlank()) {
+                "Group name is required."
+            }
+
+            require(group.capacity > 0) {
+                "Capacity must be greater than zero."
+            }
+
+            val reference = studyGroups.document(group.id)
+
+            firestore.runTransaction { transaction ->
+                val document = transaction.get(reference)
+
+                check(document.exists()) {
+                    "Study group does not exist."
+                }
+
+                check(document.getString("leaderId") == userId) {
+                    "You do not own this study group."
+                }
+
+                val members = document.get("memberIds") as? List<*>
+                    ?: emptyList<String>()
+
+                require(group.capacity >= members.size) {
+                    "Capacity cannot be lower than the current member count."
+                }
+
+                transaction.update(
+                    reference,
+                    mapOf(
+                        "name" to group.name.trim(),
+                        "description" to group.description,
+                        "meetingDetails" to group.meetingDetails,
+                        "capacity" to group.capacity,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+            }.await()
+
+            Result.success(Unit)
+
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+    suspend fun setStudyGroupActive(
+        groupId: String,
+        active: Boolean
+    ): Result<Unit> {
+        return try {
+            val userId = auth.currentUser?.uid
+                ?: return Result.failure(
+                    Exception("Please sign in first.")
+                )
+
+            val reference = studyGroups.document(groupId)
+
+            firestore.runTransaction { transaction ->
+                val document = transaction.get(reference)
+
+                check(document.exists()) {
+                    "Study group does not exist."
+                }
+
+                check(document.getString("leaderId") == userId) {
+                    "You do not own this study group."
+                }
+
+                transaction.update(reference, "active", active)
+            }.await()
+
+            Result.success(Unit)
+
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+
+    suspend fun deleteStudyGroup(
+        groupId: String
+    ): Result<Unit> {
+        return try {
+            val userId = auth.currentUser?.uid
+                ?: return Result.failure(
+                    Exception("Please sign in first.")
+                )
+
+            val reference = studyGroups.document(groupId)
+
+            firestore.runTransaction { transaction ->
+                val document = transaction.get(reference)
+
+                check(document.exists()) {
+                    "Study group does not exist."
+                }
+
+                check(document.getString("leaderId") == userId) {
+                    "You do not own this study group."
+                }
+
+                transaction.delete(reference)
+            }.await()
+
+            Result.success(Unit)
+
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
             Result.failure(exception)
         }
     }
