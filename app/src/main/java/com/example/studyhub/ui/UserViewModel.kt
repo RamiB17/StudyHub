@@ -4,9 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.studyhub.data.FirebaseAuthRepository
 import com.example.studyhub.data.FirebaseModelRepository
-import com.example.studyhub.models.studyGroupFinder
+import com.example.studyhub.models.MembershipRequest
+import com.example.studyhub.models.StudyGroupFinder
 import com.example.studyhub.models.User
-import com.example.studyhub.models.requestOfMembership
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,7 +19,8 @@ sealed interface UserUiState {
 }
 
 class UserViewModel(
-    private val repository: FirebaseAuthRepository = FirebaseAuthRepository()
+    private val repository: FirebaseAuthRepository = FirebaseAuthRepository(),
+    private val modelRepository: FirebaseModelRepository = FirebaseModelRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<UserUiState>(UserUiState.Loading)
@@ -43,96 +44,79 @@ class UserViewModel(
     private val searchText = MutableStateFlow("")
     val searchTextNow = searchText.asStateFlow()
 
-    private val groups=MutableStateFlow<List<studyGroupFinder>>(emptyList())
+    private val groups=MutableStateFlow<List<StudyGroupFinder>>(emptyList())
     val groupsNow=groups.asStateFlow()
 
-    private val searchForError = MutableStateFlow("")
-    val searchError = searchForError.asStateFlow()
+    private val searchErrorFlow = MutableStateFlow("")
+    val searchError = searchErrorFlow.asStateFlow()
 
-    fun updateInSearch(text: String){
-        searchText.value=text
+    fun updateInSearch(text: String) {
+        searchText.value = text
     }
 
-    suspend fun loadStudyGroups(){
-        searchText.value=""
-        groups.value=emptyList()
-        searchForError.value=""
+    fun loadStudyGroups() {
+        viewModelScope.launch {
+            groups.value = emptyList()
+            searchErrorFlow.value = ""
 
-        FirebaseModelRepository().listOfOpenStudyGroups()
-            .onSuccess { listOfGroups -> groups.value = listOfGroups
-            }
-            .onFailure {
-                searchForError.value=" Did not find study group."
-            }
-    }
-
-    fun studyGroups(){
-        viewModelScope.launch{
-            searchText.value=""
-            groups.value=emptyList()
-            searchForError.value=""
-
-            FirebaseModelRepository().listOfOpenStudyGroups()
-                .onSuccess{
-                    listOfGroups -> groups.value = listOfGroups
-                }
-                .onFailure{
-                    searchForError.value = "Could not load study groups."
+            modelRepository.listOfOpenStudyGroups()
+                .onSuccess { groups.value = it }
+                .onFailure {
+                    searchErrorFlow.value = it.message ?: "Unable to load study groups."
                 }
         }
     }
-    private val req = MutableStateFlow<List<requestOfMembership>>(emptyList())
-    val reqNow = req.asStateFlow()
-    private val reqError = MutableStateFlow("")
-    val reqErrorNow = reqError.asStateFlow()
-    private val reqBusy = MutableStateFlow(false)
-    val reqBusyNow=reqBusy.asStateFlow()
 
-    fun loadMembershipRequests(){
-        if(reqBusy.value) {
+    private val _membershipRequests = MutableStateFlow<List<MembershipRequest>>(emptyList())
+    val membershipRequests: StateFlow<List<MembershipRequest>> = _membershipRequests.asStateFlow()
+    private val _membershipRequestError = MutableStateFlow("")
+    val membershipRequestError: StateFlow<String> = _membershipRequestError.asStateFlow()
+    private val _isMembershipRequestBusy = MutableStateFlow(false)
+    val isMembershipRequestBusy: StateFlow<Boolean> = _isMembershipRequestBusy.asStateFlow()
+
+    fun loadMembershipRequests() {
+        if (_isMembershipRequestBusy.value) {
             return
         }
-        reqBusy.value = true
-        reqError.value = ""
+        _isMembershipRequestBusy.value = true
+        _membershipRequestError.value = ""
 
         viewModelScope.launch {
             try {
-                FirebaseModelRepository().getMyMembershipRequests()
-                    .onSuccess { reqBusy ->
-                        req.value = reqBusy
+                modelRepository.getMyMembershipRequests()
+                    .onSuccess { requests ->
+                        _membershipRequests.value = requests
                     }
-                    .onFailure {
-                        reqError.value = "No requests"
+                    .onFailure { exception ->
+                        _membershipRequestError.value =
+                            exception.message ?: "Unable to load membership requests."
                     }
-            }finally {
-                    reqBusy.value = false
-                }
+            } finally {
+                _isMembershipRequestBusy.value = false
             }
-        }
-        fun sendRequest(groupId: String){
-        if(reqBusy.value){
-            return
-        }
-        reqBusy.value =true
-        reqError.value=""
-
-        viewModelScope.launch{
-            try{
-                FirebaseModelRepository().requestForJoining(groupId)
-                    .onSuccess { newRequest ->
-                        req.value = req.value + newRequest
-                    }
-                    .onFailure{
-                        exception -> val message = exception.message
-                        if(message == null){
-                            reqError.value = "request message not sent."
-                        }else{
-                            reqError.value =message
-                        }
-                    }
-        }finally{
-            reqBusy.value =false
-            }
-        }
         }
     }
+
+    fun sendRequest(groupId: String) {
+        if (_isMembershipRequestBusy.value) {
+            return
+        }
+        _isMembershipRequestBusy.value = true
+        _membershipRequestError.value = ""
+
+        viewModelScope.launch {
+            try {
+                modelRepository.requestForJoining(groupId)
+                    .onSuccess { newRequest ->
+                        _membershipRequests.value = _membershipRequests.value + newRequest
+                    }
+                    .onFailure { exception ->
+                        _membershipRequestError.value =
+                            exception.message ?: "Unable to send membership request."
+                    }
+            } finally {
+                _isMembershipRequestBusy.value = false
+            }
+        }
+    }
+}

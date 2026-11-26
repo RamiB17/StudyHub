@@ -3,9 +3,9 @@ package com.example.studyhub.ui.student
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,22 +26,17 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.studyhub.data.FirebaseAuthRepository
-import com.example.studyhub.data.FirebaseModelRepository
+import com.example.studyhub.models.UserRole
 import com.example.studyhub.ui.UserUiState
 import com.example.studyhub.ui.UserViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import com.example.studyhub.ui.student.course.CourseListComponent
-import com.example.studyhub.models.studyGroupFinder
-import androidx.compose.foundation.layout.heightIn
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -76,7 +71,6 @@ fun HomeScreen(
 
             is UserUiState.Success -> {
                 val user = state.user
-                Text("Welcome ${user.username} ! You are logged in as `${user.role.name}`.")
                 Scaffold(
                     topBar = {
                         TopAppBar(
@@ -117,7 +111,7 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        if (user.role == com.example.studyhub.models.UserRole.GROUP_LEADER) {
+                        if (user.role == UserRole.GROUP_LEADER) {
                             Button(
                                 onClick = onManageGroups,
                                 modifier = Modifier.fillMaxWidth()
@@ -129,9 +123,9 @@ fun HomeScreen(
                         val search by viewModel.searchTextNow.collectAsStateWithLifecycle()
                         val groups by viewModel.groupsNow.collectAsStateWithLifecycle()
                         val searchError by viewModel.searchError.collectAsStateWithLifecycle()
-                        val requestOfMembership by viewModel.reqNow.collectAsStateWithLifecycle()
-                        val membershipError by viewModel.reqErrorNow.collectAsStateWithLifecycle()
-                        val reqBusy by viewModel.reqBusyNow.collectAsStateWithLifecycle()
+                        val membershipRequests by viewModel.membershipRequests.collectAsStateWithLifecycle()
+                        val membershipError by viewModel.membershipRequestError.collectAsStateWithLifecycle()
+                        val reqBusy by viewModel.isMembershipRequestBusy.collectAsStateWithLifecycle()
 
 
                         LaunchedEffect(userId) {
@@ -157,15 +151,6 @@ fun HomeScreen(
                             ) || group.title.contains(query, ignoreCase = true)
                         }
 
-                        LazyColumn(modifier = Modifier.heightIn(max = 160.dp)) {
-                            items(matches, key = {
-                                it.id
-                            })
-                            { group ->
-                                Text("${group.name} .${group.code} .${group.title} . ${group.fieldName}")
-                            }
-                        }
-
                         if (searchError.isNotEmpty()) {
                             Text(searchError)
                         }
@@ -174,7 +159,7 @@ fun HomeScreen(
                         }
 
                         LazyColumn(modifier = Modifier.heightIn(max = 160.dp)) {
-                            if (requestOfMembership.isNotEmpty()) {
+                            if (membershipRequests.isNotEmpty()) {
                                 item {
                                     Text("My requests")
                                     Button(
@@ -185,37 +170,45 @@ fun HomeScreen(
                                     }
                                 }
                                 items(
-                                    requestOfMembership,
-                                    key = { request -> "request - ${request.groupId}" }) { request ->
+                                    membershipRequests,
+                                    key = { request -> "request-${request.groupId}" }
+                                ) { request ->
                                     Text("${request.groupName} : ${request.status}")
                                 }
-
                             }
 
-                            items<studyGroupFinder>(
+                            items(
                                 items = matches,
-                                key = { group -> "group-${group.id}" }) { group ->
-                                val savedReq =
-                                    requestOfMembership.find { request ->
-                                        request.groupId == group.id
-                                    }
+                                key = { group -> "group-${group.id}" }
+                            ) { group ->
+                                val savedRequest = membershipRequests.find { request ->
+                                    request.groupId == group.id
+                                }
                                 Column {
-                                    Text("${group.name}_${group.code}_${group.title}_${group.fieldName}")
-                            }
-
-
-
-                                CourseListComponent(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(1f),
-                                    onCourseClick = { course -> onCourseClick(course.id) }
-                                )
+                                    Text("${group.name} - ${group.code} - ${group.title} - ${group.fieldName}")
+                                    if (savedRequest == null) {
+                                        Button(
+                                            onClick = { viewModel.sendRequest(group.id) },
+                                            enabled = !reqBusy
+                                        ) {
+                                            Text("Request to join")
+                                        }
+                                    } else {
+                                        Text("Request status: ${savedRequest.status}")
+                                    }
+                                }
                             }
                         }
+
+                        CourseListComponent(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            onCourseClick = { course -> onCourseClick(course.id) }
+                        )
                     }
                 }
-
             }
         }
-}}
+    }
+}

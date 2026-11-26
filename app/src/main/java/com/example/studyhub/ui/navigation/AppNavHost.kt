@@ -18,10 +18,10 @@ import com.example.studyhub.ui.student.HomeScreen
 import com.example.studyhub.ui.student.course.CourseDetailsScreen
 import com.example.studyhub.ui.student.course.CreateCourseScreen
 import com.example.studyhub.ui.student.course.EditCourseScreen
+import com.example.studyhub.ui.student.group.GroupManagementScreen
 import com.example.studyhub.ui.student.task.CreateTaskRoute
 import com.example.studyhub.ui.student.task.EditTaskScreen
 import com.example.studyhub.ui.student.task.TaskScreen
-import com.example.studyhub.ui.student.group.GroupManagementScreen
 import kotlinx.serialization.Serializable
 
 @Serializable

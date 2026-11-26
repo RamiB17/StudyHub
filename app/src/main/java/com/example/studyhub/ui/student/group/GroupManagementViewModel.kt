@@ -3,8 +3,8 @@ package com.example.studyhub.ui.student.group
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.studyhub.data.FirebaseModelRepository
-import com.example.studyhub.models.StudyGroup
 import com.example.studyhub.models.Course
+import com.example.studyhub.models.StudyGroup
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch

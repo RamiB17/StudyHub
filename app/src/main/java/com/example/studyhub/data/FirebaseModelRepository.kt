@@ -2,17 +2,16 @@ package com.example.studyhub.data
 
 import com.example.studyhub.models.Category
 import com.example.studyhub.models.Course
+import com.example.studyhub.models.MembershipRequest
 import com.example.studyhub.models.StudyGroup
+import com.example.studyhub.models.StudyGroupFinder
 import com.example.studyhub.models.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
-import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FieldValue
-import kotlinx.coroutines.tasks.await
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CancellationException
-import com.example.studyhub.models.studyGroupFinder
-import com.example.studyhub.models.requestOfMembership
-
+import kotlinx.coroutines.tasks.await
 
 
 class FirebaseModelRepository(
@@ -411,15 +410,15 @@ class FirebaseModelRepository(
         }
     }
 
-    suspend fun listOfOpenStudyGroups(): Result<List<studyGroupFinder>>{
-        return try{
+    suspend fun listOfOpenStudyGroups(): Result<List<StudyGroupFinder>> {
+        return try {
             val groupOfClass = firestore.collection("studyGroups")
-                .whereEqualTo("active",true)
+                .whereEqualTo("active", true)
                 .get()
                 .await()
 
             val listOfGroups = groupOfClass.documents.map { document ->
-                studyGroupFinder(
+                StudyGroupFinder(
                     id = document.id,
                     name = document.getString("name").orEmpty(),
                     title = document.getString("courseTitle").orEmpty(),
@@ -428,43 +427,44 @@ class FirebaseModelRepository(
                 )
             }
             Result.success(listOfGroups)
-        }catch (exception: kotlinx.coroutines.CancellationException){
+        } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception){
+        } catch (exception: Exception) {
             Result.failure(exception)
         }
-
     }
-    suspend fun getMyMembershipRequests(): Result<List<requestOfMembership>> {
+
+    suspend fun getMyMembershipRequests(): Result<List<MembershipRequest>> {
         val user = auth.currentUser
 
-        if(user == null){
-            return Result.failure(Exception("Sign in "))
+        if (user == null) {
+            return Result.failure(Exception("Please sign in first."))
         }
-        val id=user.uid
+        val id = user.uid
 
-        return try{
+        return try {
             val groupOfClass = firestore.collection("membershipRequests")
-                .whereEqualTo("studentId",id)
+                .whereEqualTo("studentId", id)
                 .get()
                 .await()
-            val newGroup=groupOfClass.documents.map {
-                document -> requestOfMembership(
+            val newGroup = groupOfClass.documents.map { document ->
+                MembershipRequest(
                     groupId = document.getString("groupId").orEmpty(),
                     groupName = document.getString("groupName").orEmpty(),
-                    status=document.getString("status").orEmpty(),
+                    status = document.getString("status").orEmpty(),
                 )
             }
             Result.success(newGroup)
-        } catch (exception: CancellationException){
+        } catch (exception: CancellationException) {
             throw exception
-        } catch (exception: Exception){
+        } catch (exception: Exception) {
             Result.failure(exception)
         }
     }
-    suspend fun requestForJoining (groupId:String): Result<requestOfMembership>{
+
+    suspend fun requestForJoining(groupId: String): Result<MembershipRequest> {
         val user = auth.currentUser
-        if(user == null){
+        if (user == null) {
             return Result.failure(Exception("Please sign in first."))
         }
 
@@ -498,12 +498,12 @@ class FirebaseModelRepository(
                         "createdAt" to FieldValue.serverTimestamp()
                     )
                 )
-                requestOfMembership(groupId, name, "pending")
+                MembershipRequest(groupId, name, "pending")
             }.await()
             Result.success(req)
-        }catch (exception: CancellationException){
+        } catch (exception: CancellationException) {
             throw exception
-        }catch (exception: Exception){
+        } catch (exception: Exception) {
             Result.failure(exception)
         }
     }
