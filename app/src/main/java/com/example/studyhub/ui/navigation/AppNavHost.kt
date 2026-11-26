@@ -15,6 +15,7 @@ import com.example.studyhub.ui.admin.AdminUsersScreen
 import com.example.studyhub.ui.login.CreateAccountScreen
 import com.example.studyhub.ui.login.LoginScreen
 import com.example.studyhub.ui.student.HomeScreen
+import com.example.studyhub.ui.student.StudyGroupsScreen
 import com.example.studyhub.ui.student.course.CourseDetailsScreen
 import com.example.studyhub.ui.student.course.CreateCourseScreen
 import com.example.studyhub.ui.student.course.EditCourseScreen
@@ -26,6 +27,12 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 object GroupManagementRoute
+
+@Serializable
+data class StudyGroupsRoute(
+    val userId: String,
+    val isGroupLeader: Boolean
+)
 
 @Serializable
 object LoginRoute
@@ -118,8 +125,10 @@ fun AppNavHost() {
             val route = backStackEntry.toRoute<HomeScreenRoute>()
             HomeScreen(
                 userId = route.userId,
-                onManageGroups = {
-                    navController.navigate(GroupManagementRoute)
+                onNavigateToStudyGroups = { isGroupLeader ->
+                    navController.navigate(
+                        StudyGroupsRoute(route.userId, isGroupLeader)
+                    )
                 },
                 onSignOut = {
                     navController.navigate(LoginRoute) {
@@ -138,6 +147,18 @@ fun AppNavHost() {
 
         composable<GroupManagementRoute> {
             GroupManagementScreen(
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable<StudyGroupsRoute> { backStackEntry ->
+            val route = backStackEntry.toRoute<StudyGroupsRoute>()
+            StudyGroupsScreen(
+                userId = route.userId,
+                isGroupLeader = route.isGroupLeader,
+                onManageGroups = {
+                    navController.navigate(GroupManagementRoute)
+                },
                 onNavigateBack = { navController.popBackStack() }
             )
         }

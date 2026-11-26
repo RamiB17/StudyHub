@@ -5,10 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -19,7 +16,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -45,7 +41,7 @@ fun HomeScreen(
     onSignOut: () -> Unit,
     onNavigateToCreateCourse: () -> Unit,
     onCourseClick: (String) -> Unit,
-    onManageGroups: () -> Unit = {},
+    onNavigateToStudyGroups: (isGroupLeader: Boolean) -> Unit,
     authRepository: FirebaseAuthRepository = FirebaseAuthRepository()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -111,93 +107,13 @@ fun HomeScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        if (user.role == UserRole.GROUP_LEADER) {
-                            Button(
-                                onClick = onManageGroups,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Manage My Study Groups")
-                            }
-                        }
-
-                        val search by viewModel.searchTextNow.collectAsStateWithLifecycle()
-                        val groups by viewModel.groupsNow.collectAsStateWithLifecycle()
-                        val searchError by viewModel.searchError.collectAsStateWithLifecycle()
-                        val membershipRequests by viewModel.membershipRequests.collectAsStateWithLifecycle()
-                        val membershipError by viewModel.membershipRequestError.collectAsStateWithLifecycle()
-                        val reqBusy by viewModel.isMembershipRequestBusy.collectAsStateWithLifecycle()
-
-
-                        LaunchedEffect(userId) {
-                            viewModel.loadStudyGroups()
-                            viewModel.loadMembershipRequests()
-                        }
-                        OutlinedTextField(
-                            value = search,
-                            onValueChange = { viewModel.updateInSearch(it) },
-                            label = { Text("search by course code, title, and category") },
-                            singleLine = true,
+                        Button(
+                            onClick = {
+                                onNavigateToStudyGroups(user.role == UserRole.GROUP_LEADER)
+                            },
                             modifier = Modifier.fillMaxWidth()
-                        )
-
-                        val query = search.trim()
-                        val matches = groups.filter { group ->
-                            group.code.contains(
-                                query,
-                                ignoreCase = true
-                            ) || group.fieldName.contains(
-                                query,
-                                ignoreCase = true
-                            ) || group.title.contains(query, ignoreCase = true)
-                        }
-
-                        if (searchError.isNotEmpty()) {
-                            Text(searchError)
-                        }
-                        if (membershipError.isNotEmpty()) {
-                            Text(membershipError)
-                        }
-
-                        LazyColumn(modifier = Modifier.heightIn(max = 160.dp)) {
-                            if (membershipRequests.isNotEmpty()) {
-                                item {
-                                    Text("My requests")
-                                    Button(
-                                        onClick = { viewModel.loadMembershipRequests() },
-                                        enabled = !reqBusy
-                                    ) {
-                                        Text("refresh Status")
-                                    }
-                                }
-                                items(
-                                    membershipRequests,
-                                    key = { request -> "request-${request.groupId}" }
-                                ) { request ->
-                                    Text("${request.groupName} : ${request.status}")
-                                }
-                            }
-
-                            items(
-                                items = matches,
-                                key = { group -> "group-${group.id}" }
-                            ) { group ->
-                                val savedRequest = membershipRequests.find { request ->
-                                    request.groupId == group.id
-                                }
-                                Column {
-                                    Text("${group.name} - ${group.code} - ${group.title} - ${group.fieldName}")
-                                    if (savedRequest == null) {
-                                        Button(
-                                            onClick = { viewModel.sendRequest(group.id) },
-                                            enabled = !reqBusy
-                                        ) {
-                                            Text("Request to join")
-                                        }
-                                    } else {
-                                        Text("Request status: ${savedRequest.status}")
-                                    }
-                                }
-                            }
+                        ) {
+                            Text("Find Study Groups")
                         }
 
                         CourseListComponent(
