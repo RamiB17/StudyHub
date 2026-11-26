@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.studyhub.data.FirebaseModelRepository
 import com.example.studyhub.models.Course
+import com.example.studyhub.models.MembershipRequest
 import com.example.studyhub.models.StudyGroup
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,6 +25,15 @@ class GroupManagementViewModel : ViewModel() {
 
     private val _error = MutableStateFlow("")
     val error = _error.asStateFlow()
+
+    private val _membershipRequests = MutableStateFlow<List<MembershipRequest>>(emptyList())
+    val membershipRequests =_membershipRequests.asStateFlow()
+
+    private val _membershipLoading = MutableStateFlow(false)
+    val membershipLoading= _membershipLoading.asStateFlow()
+
+    private val _membershipError = MutableStateFlow("")
+    val membershipError = _membershipError.asStateFlow()
 
     init {
         loadGroups()
@@ -75,6 +85,51 @@ class GroupManagementViewModel : ViewModel() {
                     }
             } finally {
                 _loading.value = false
+            }
+        }
+    }
+
+    fun loadMembership(groupId: String) {
+        if (_membershipLoading.value) return
+
+        _membershipRequests.value = emptyList()
+        runMembershipAction {
+            refreshGroups()
+            refreshMembership(groupId)
+        }
+    }
+
+    fun decideMembership(groupId: String, studentId: String, accept: Boolean) {
+        runMembershipAction {
+            repository.decideMembershipRequest(groupId, studentId, accept)
+                .onSuccess {
+                    refreshGroups()
+                    refreshMembership(groupId)
+                }
+                .onFailure {
+                    _membershipError.value = it.message ?: "Unable to update this request."
+                }
+        }
+    }
+
+    private suspend fun refreshMembership(groupId: String) {
+        repository.getGroupMembershipRequests(groupId)
+            .onSuccess { _membershipRequests.value = it }
+            .onFailure {
+                _membershipError.value = it.message ?: "Unable to load membership requests."
+            }
+    }
+
+    private fun runMembershipAction(action: suspend () -> Unit) {
+        if (_membershipLoading.value) return
+
+        _membershipLoading.value= true
+        _membershipError.value= ""
+        viewModelScope.launch {
+            try {
+                action()
+            } finally {
+                _membershipLoading.value = false
             }
         }
     }

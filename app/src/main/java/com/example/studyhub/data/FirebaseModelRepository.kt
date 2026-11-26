@@ -452,6 +452,8 @@ class FirebaseModelRepository(
                     groupId = document.getString("groupId").orEmpty(),
                     groupName = document.getString("groupName").orEmpty(),
                     status = document.getString("status").orEmpty(),
+                    studentId = document.getString("studentId").orEmpty(),
+                    studentName = document.getString("studentName").orEmpty(),
                 )
             }
             Result.success(newGroup)
@@ -476,6 +478,8 @@ class FirebaseModelRepository(
             val req = firestore.runTransaction { transaction ->
                 val group = transaction.get(refGroup)
                 val requestExist = transaction.get(refRequest)
+                val student = transaction.get(firestore.collection("users").document(id))
+                val studentName = student.getString("username").orEmpty()
 
                 check(group.getBoolean("active") == true) {
                     "No active study group."
@@ -494,13 +498,102 @@ class FirebaseModelRepository(
                         "groupId" to groupId,
                         "groupName" to name,
                         "studentId" to id,
+                        "studentName" to studentName,
                         "status" to "pending",
                         "createdAt" to FieldValue.serverTimestamp()
                     )
                 )
-                MembershipRequest(groupId, name, "pending")
+                MembershipRequest(groupId, name, "pending", id, studentName)
             }.await()
             Result.success(req)
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+    suspend fun getGroupMembershipRequests(
+        groupId: String
+    ): Result<List<MembershipRequest>> {
+        val leaderId = auth.currentUser?.uid
+            ?: return Result.failure(IllegalStateException("Please sign in first."))
+
+        return try {
+            val group = studyGroups.document(groupId).get().await()
+            check(group.getString("leaderId") == leaderId) {
+                "Only the owning group leader can view these requests."
+            }
+            val requests = firestore.collection("membershipRequests").whereEqualTo("groupId", groupId).get().await()
+
+            Result.success(requests.documents.map { document -> MembershipRequest(
+                groupId = document.getString("groupId").orEmpty(),
+                groupName = document.getString("groupName").orEmpty(),
+                status = document.getString("status").orEmpty(),
+                studentId = document.getString("studentId").orEmpty(),
+                studentName = document.getString("studentName").orEmpty(),
+            )
+        })
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+    suspend fun decideMembershipRequest(
+        groupId: String,
+        studentId: String,
+        accept: Boolean
+    ): Result<Unit> {
+        val leaderId = auth.currentUser?.uid
+            ?: return Result.failure(IllegalStateException("Please sign in first."))
+
+        return try {
+            val groupRef = studyGroups.document(groupId)
+            val requestRef = firestore.collection("membershipRequests")
+                .document("$groupId+$studentId")
+            val leaderRef = firestore.collection("users").document(leaderId)
+
+            firestore.runTransaction { transaction ->
+                val group = transaction.get(groupRef)
+                val leader = transaction.get(leaderRef)
+                check(
+                    group.getString("leaderId") == leaderId &&
+                            leader.getString("role") == "GROUP_LEADER" &&
+                            leader.getBoolean("isEnabled") == true
+                ) {
+                    "Only the owning group leader can manage these requests."
+                }
+
+                val request = transaction.get(requestRef)
+                check(
+                    request.getString("groupId") == groupId &&
+                            request.getString("studentId") == studentId &&
+                            request.getString("status") == "pending"
+                ) {
+                    "This request is no longer pending."
+                }
+
+                if (accept) {
+                    val members = (group.get("memberIds") as? List<*>).orEmpty()
+                    val capacity = group.getLong("capacity") ?: 0L
+                    check(studentId !in members) { "This student is already a member." }
+                    check(members.size.toLong() < capacity) { "This study group is full." }
+
+                    transaction.update(
+                        groupRef,
+                        mapOf(
+                            "memberIds" to FieldValue.arrayUnion(studentId),
+                            "lastApprovedStudentId" to studentId
+                        )
+                    )
+                }
+
+                transaction.update(requestRef, "status", if (accept) "accepted" else "rejected")
+            }.await()
+
+            Result.success(Unit)
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {

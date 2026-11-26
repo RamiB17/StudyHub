@@ -50,6 +50,9 @@ fun GroupManagementScreen(
     val courses by viewModel.courses.collectAsStateWithLifecycle()
     val loading by viewModel.loading.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
+    val membershipRequests by viewModel.membershipRequests.collectAsStateWithLifecycle()
+    val membershipLoading by viewModel.membershipLoading.collectAsStateWithLifecycle()
+    val membershipError by viewModel.membershipError.collectAsStateWithLifecycle()
 
     var editingGroup by remember {
         mutableStateOf<StudyGroup?>(null)
@@ -58,7 +61,7 @@ fun GroupManagementScreen(
     var deletingGroup by remember {
         mutableStateOf<StudyGroup?>(null)
     }
-
+    var membershipGroupId by remember { mutableStateOf<String?>(null) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -131,7 +134,7 @@ fun GroupManagementScreen(
                             Text("${group.courseCode} - ${group.courseTitle}")
                             Text(group.description)
                             Text("Meeting: ${group.meetingDetails}")
-                            Text("Capacity: ${group.capacity}")
+                            Text("Members: ${group.memberIds.size} / ${group.capacity}")
                             Text(
                                 if (group.active) "Status: Active"
                                 else "Status: Inactive"
@@ -167,11 +170,99 @@ fun GroupManagementScreen(
                                     Text("Delete")
                                 }
                             }
+                            OutlinedButton(
+                                onClick = {
+                                    viewModel.loadMembership(group.id)
+                                    membershipGroupId = group.id
+                                },
+                                enabled = !loading
+                            ) {
+                                Text("Members and Requests")
+                            }
                         }
                     }
                 }
             }
         }
+    }
+
+    groups.find { it.id == membershipGroupId }?.let { group ->
+        val pending = membershipRequests.filter {it.status == "pending"}
+        val namesById = membershipRequests.associate { it.studentId to it.studentName }
+        val full = group.memberIds.size >= group.capacity
+
+        AlertDialog(
+            onDismissRequest = { if (!membershipLoading) membershipGroupId = null },
+            title = { Text(group.name) },
+            text = {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (membershipLoading) {
+                        item {LinearProgressIndicator(modifier = Modifier.fillMaxWidth())}
+                    }
+                    if (membershipError.isNotBlank()) {
+                        item {Text(membershipError, color = MaterialTheme.colorScheme.error)}
+                    }
+
+                    item { Text("Members: ${group.memberIds.size} / ${group.capacity}") }
+                    if (group.memberIds.isEmpty()) {
+                        item { Text("No members yet.") }
+                    }
+                    items(group.memberIds) { memberId ->
+                        Text(namesById[memberId].orEmpty().ifBlank { memberId })
+                    }
+
+                    item { Text("Pending requests") }
+                    if (full) {
+                        item { Text("This group is full.") }
+                    }
+                    if (pending.isEmpty() && !membershipLoading && membershipError.isBlank()) {
+                        item { Text("No pending requests.") }
+                    }
+                    items(pending, key = { it.studentId }) { request ->
+                        Column {
+                            Text(request.studentName.ifBlank { request.studentId })
+                            Row {
+                                TextButton(
+                                    onClick = {
+                                        viewModel.decideMembership(group.id, request.studentId, true)
+                                    },
+                                    enabled = !membershipLoading && !full
+                                ) {
+                                    Text("Accept")
+                                }
+                                TextButton(
+                                    onClick = {
+                                        viewModel.decideMembership(group.id, request.studentId, false)
+                                    },
+                                    enabled = !membershipLoading
+                                ) {
+                                    Text("Reject")
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { membershipGroupId = null },
+                    enabled = !membershipLoading
+                ) {
+                    Text("Close")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { viewModel.loadMembership(group.id) },
+                    enabled = !membershipLoading
+                ) {
+                    Text("Refresh")
+                }
+            }
+        )
     }
 
     editingGroup?.let { group ->
