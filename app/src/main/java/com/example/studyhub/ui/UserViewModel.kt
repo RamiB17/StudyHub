@@ -41,11 +41,12 @@ class UserViewModel(
                 }
         }
     }
+
     private val searchText = MutableStateFlow("")
     val searchTextNow = searchText.asStateFlow()
 
-    private val groups=MutableStateFlow<List<StudyGroupFinder>>(emptyList())
-    val groupsNow=groups.asStateFlow()
+    private val groups = MutableStateFlow<List<StudyGroupFinder>>(emptyList())
+    val groupsNow = groups.asStateFlow()
 
     private val searchErrorFlow = MutableStateFlow("")
     val searchError = searchErrorFlow.asStateFlow()
@@ -108,7 +109,7 @@ class UserViewModel(
             try {
                 modelRepository.requestForJoining(groupId)
                     .onSuccess { newRequest ->
-                        _membershipRequests.value = _membershipRequests.value + newRequest
+                        _membershipRequests.value += newRequest
                     }
                     .onFailure { exception ->
                         _membershipRequestError.value =

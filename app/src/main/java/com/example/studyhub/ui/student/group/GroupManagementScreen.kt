@@ -187,7 +187,7 @@ fun GroupManagementScreen(
     }
 
     groups.find { it.id == membershipGroupId }?.let { group ->
-        val pending = membershipRequests.filter {it.status == "pending"}
+        val pending = membershipRequests.filter { it.status == "pending" }
         val namesById = membershipRequests.associate { it.studentId to it.student.username }
         val full = group.memberIds.size >= group.capacity
 
@@ -196,14 +196,16 @@ fun GroupManagementScreen(
             title = { Text(group.name) },
             text = {
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 400.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 400.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (membershipLoading) {
-                        item {LinearProgressIndicator(modifier = Modifier.fillMaxWidth())}
+                        item { LinearProgressIndicator(modifier = Modifier.fillMaxWidth()) }
                     }
                     if (membershipError.isNotBlank()) {
-                        item {Text(membershipError, color = MaterialTheme.colorScheme.error)}
+                        item { Text(membershipError, color = MaterialTheme.colorScheme.error) }
                     }
 
                     item { Text("Members: ${group.memberIds.size} / ${group.capacity}") }
@@ -227,7 +229,11 @@ fun GroupManagementScreen(
                             Row {
                                 TextButton(
                                     onClick = {
-                                        viewModel.decideMembership(group.id, request.studentId, true)
+                                        viewModel.decideMembership(
+                                            group.id,
+                                            request.studentId,
+                                            true
+                                        )
                                     },
                                     enabled = !membershipLoading && !full
                                 ) {
@@ -235,7 +241,11 @@ fun GroupManagementScreen(
                                 }
                                 TextButton(
                                     onClick = {
-                                        viewModel.decideMembership(group.id, request.studentId, false)
+                                        viewModel.decideMembership(
+                                            group.id,
+                                            request.studentId,
+                                            false
+                                        )
                                     },
                                     enabled = !membershipLoading
                                 ) {

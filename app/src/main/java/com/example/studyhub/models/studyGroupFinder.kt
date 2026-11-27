@@ -6,4 +6,5 @@ data class StudyGroupFinder(
     val title: String,
     val code: String,
     val fieldName: String,
+    val leaderId: String,
 )

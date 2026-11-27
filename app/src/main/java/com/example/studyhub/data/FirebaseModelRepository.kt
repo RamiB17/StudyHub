@@ -424,6 +424,7 @@ class FirebaseModelRepository(
                     title = document.getString("courseTitle").orEmpty(),
                     code = document.getString("courseCode").orEmpty(),
                     fieldName = document.getString("categoryName").orEmpty(),
+                    leaderId = document.getString("leaderId").orEmpty()
                 )
             }
             Result.success(listOfGroups)
@@ -526,7 +527,9 @@ class FirebaseModelRepository(
             check(group.getString("leaderId") == leaderId) {
                 "Only the owning group leader can view these requests."
             }
-            val requests = firestore.collection("membershipRequests").whereEqualTo("groupId", groupId).get().await()
+            val requests =
+                firestore.collection("membershipRequests").whereEqualTo("groupId", groupId).get()
+                    .await()
 
             val membershipRequests = requests.documents.map { document ->
                 val studentId = document.getString("studentId").orEmpty()

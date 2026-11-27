@@ -175,7 +175,9 @@ fun CreateTaskScreen(
                 OutlinedTextField(
                     status, {}, readOnly = true, label = { Text("Status") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(statusExpanded) },
-                    modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, !saving)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, !saving)
                 )
                 ExposedDropdownMenu(statusExpanded, { statusExpanded = false }) {
                     statuses.forEach {

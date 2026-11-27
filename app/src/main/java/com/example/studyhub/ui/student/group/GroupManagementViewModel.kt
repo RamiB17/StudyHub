@@ -27,10 +27,10 @@ class GroupManagementViewModel : ViewModel() {
     val error = _error.asStateFlow()
 
     private val _membershipRequests = MutableStateFlow<List<MembershipRequest>>(emptyList())
-    val membershipRequests =_membershipRequests.asStateFlow()
+    val membershipRequests = _membershipRequests.asStateFlow()
 
     private val _membershipLoading = MutableStateFlow(false)
-    val membershipLoading= _membershipLoading.asStateFlow()
+    val membershipLoading = _membershipLoading.asStateFlow()
 
     private val _membershipError = MutableStateFlow("")
     val membershipError = _membershipError.asStateFlow()
@@ -123,8 +123,8 @@ class GroupManagementViewModel : ViewModel() {
     private fun runMembershipAction(action: suspend () -> Unit) {
         if (_membershipLoading.value) return
 
-        _membershipLoading.value= true
-        _membershipError.value= ""
+        _membershipLoading.value = true
+        _membershipError.value = ""
         viewModelScope.launch {
             try {
                 action()

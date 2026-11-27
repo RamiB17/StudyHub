@@ -2,6 +2,7 @@ package com.example.studyhub.ui.student
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,9 +11,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -72,8 +76,8 @@ fun StudyGroupsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(5.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (isGroupLeader) {
                 Button(
@@ -87,7 +91,7 @@ fun StudyGroupsScreen(
             OutlinedTextField(
                 value = search,
                 onValueChange = { viewModel.updateInSearch(it) },
-                label = { Text("search by course code, title, and category") },
+                label = { Text("Search course code, title, or category") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -104,16 +108,25 @@ fun StudyGroupsScreen(
             }
 
             if (searchError.isNotEmpty()) {
-                Text(searchError)
+                Text(
+                    text = searchError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
             if (membershipError.isNotEmpty()) {
-                Text(membershipError)
+                Text(
+                    text = membershipError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
 
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f)
+                    .weight(1f),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(
                     items = matches,
@@ -122,17 +135,60 @@ fun StudyGroupsScreen(
                     val savedRequest = membershipRequests.find { request ->
                         request.groupId == group.id
                     }
-                    Column {
-                        Text("${group.name} - ${group.code} - ${group.title} - ${group.fieldName}")
-                        if (savedRequest == null) {
-                            Button(
-                                onClick = { viewModel.sendRequest(group.id) },
-                                enabled = !reqBusy
-                            ) {
-                                Text("Request to join")
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = group.name,
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = group.title,
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                                Text(
+                                    text = "${group.code} · ${group.fieldName}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
-                        } else {
-                            Text("Request status: ${savedRequest.status}")
+                            HorizontalDivider()
+                            when {
+                                group.leaderId == userId -> {
+                                    Text(
+                                        text = "Your group",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+
+                                savedRequest != null -> {
+                                    Text(
+                                        text = "Request status: ${savedRequest.status}",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+
+                                else -> {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.End
+                                    ) {
+                                        Button(
+                                            onClick = { viewModel.sendRequest(group.id) },
+                                            enabled = !reqBusy
+                                        ) {
+                                            Text("Request to join")
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
