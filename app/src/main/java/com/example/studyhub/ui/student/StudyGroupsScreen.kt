@@ -16,6 +16,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +55,14 @@ fun StudyGroupsScreen(
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                    }
+                },
+                actions = {
+                    TextButton(
+                        onClick = { viewModel.loadMembershipRequests() },
+                        enabled = !reqBusy && membershipRequests.isNotEmpty()
+                    ) {
+                        Text("Refresh")
                     }
                 }
             )
@@ -106,24 +115,6 @@ fun StudyGroupsScreen(
                     .fillMaxWidth()
                     .weight(1f)
             ) {
-                if (membershipRequests.isNotEmpty()) {
-                    item {
-                        Text("My requests")
-                        Button(
-                            onClick = { viewModel.loadMembershipRequests() },
-                            enabled = !reqBusy
-                        ) {
-                            Text("refresh Status")
-                        }
-                    }
-                    items(
-                        membershipRequests,
-                        key = { request -> "request-${request.groupId}" }
-                    ) { request ->
-                        Text("${request.groupName} : ${request.status}")
-                    }
-                }
-
                 items(
                     items = matches,
                     key = { group -> "group-${group.id}" }

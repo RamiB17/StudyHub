@@ -188,7 +188,7 @@ fun GroupManagementScreen(
 
     groups.find { it.id == membershipGroupId }?.let { group ->
         val pending = membershipRequests.filter {it.status == "pending"}
-        val namesById = membershipRequests.associate { it.studentId to it.studentName }
+        val namesById = membershipRequests.associate { it.studentId to it.student.username }
         val full = group.memberIds.size >= group.capacity
 
         AlertDialog(
@@ -223,7 +223,7 @@ fun GroupManagementScreen(
                     }
                     items(pending, key = { it.studentId }) { request ->
                         Column {
-                            Text(request.studentName.ifBlank { request.studentId })
+                            Text(request.student.username.ifBlank { request.studentId })
                             Row {
                                 TextButton(
                                     onClick = {

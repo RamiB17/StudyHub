@@ -443,6 +443,9 @@ class FirebaseModelRepository(
         val id = user.uid
 
         return try {
+            val student = authRepository.getUser(id).getOrElse {
+                return Result.failure(it)
+            }
             val groupOfClass = firestore.collection("membershipRequests")
                 .whereEqualTo("studentId", id)
                 .get()
@@ -452,8 +455,7 @@ class FirebaseModelRepository(
                     groupId = document.getString("groupId").orEmpty(),
                     groupName = document.getString("groupName").orEmpty(),
                     status = document.getString("status").orEmpty(),
-                    studentId = document.getString("studentId").orEmpty(),
-                    studentName = document.getString("studentName").orEmpty(),
+                    student = student
                 )
             }
             Result.success(newGroup)
@@ -475,11 +477,12 @@ class FirebaseModelRepository(
         val refRequest = firestore.collection("membershipRequests").document("${groupId}+${id}")
 
         return try {
+            val student = authRepository.getUser(id).getOrElse {
+                return Result.failure(it)
+            }
             val req = firestore.runTransaction { transaction ->
                 val group = transaction.get(refGroup)
                 val requestExist = transaction.get(refRequest)
-                val student = transaction.get(firestore.collection("users").document(id))
-                val studentName = student.getString("username").orEmpty()
 
                 check(group.getBoolean("active") == true) {
                     "No active study group."
@@ -498,12 +501,11 @@ class FirebaseModelRepository(
                         "groupId" to groupId,
                         "groupName" to name,
                         "studentId" to id,
-                        "studentName" to studentName,
                         "status" to "pending",
                         "createdAt" to FieldValue.serverTimestamp()
                     )
                 )
-                MembershipRequest(groupId, name, "pending", id, studentName)
+                MembershipRequest(groupId, name, "pending", student)
             }.await()
             Result.success(req)
         } catch (exception: CancellationException) {
@@ -526,14 +528,19 @@ class FirebaseModelRepository(
             }
             val requests = firestore.collection("membershipRequests").whereEqualTo("groupId", groupId).get().await()
 
-            Result.success(requests.documents.map { document -> MembershipRequest(
-                groupId = document.getString("groupId").orEmpty(),
-                groupName = document.getString("groupName").orEmpty(),
-                status = document.getString("status").orEmpty(),
-                studentId = document.getString("studentId").orEmpty(),
-                studentName = document.getString("studentName").orEmpty(),
-            )
-        })
+            val membershipRequests = requests.documents.map { document ->
+                val studentId = document.getString("studentId").orEmpty()
+                val student = authRepository.getUser(studentId).getOrElse {
+                    return Result.failure(it)
+                }
+                MembershipRequest(
+                    groupId = document.getString("groupId").orEmpty(),
+                    groupName = document.getString("groupName").orEmpty(),
+                    status = document.getString("status").orEmpty(),
+                    student = student
+                )
+            }
+            Result.success(membershipRequests)
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
