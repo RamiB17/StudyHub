@@ -28,6 +28,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import com.example.studyhub.data.FirebaseModelRepository
 import com.example.studyhub.models.Category
+import com.example.studyhub.validation.MAX_CATEGORY_DESCRIPTION_LENGTH
+import com.example.studyhub.validation.MAX_CATEGORY_NAME_LENGTH
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,7 +86,10 @@ fun AdminCreateCategoryScreen(
                 isError = nameError,
                 supportingText = {
                     if (nameError) {
-                        Text("Name cannot be empty")
+                        Text(
+                            if (name.isBlank()) "Name cannot be empty"
+                            else "Name must be $MAX_CATEGORY_NAME_LENGTH characters or fewer"
+                        )
                     }
                 },
                 modifier = Modifier
@@ -93,7 +98,7 @@ fun AdminCreateCategoryScreen(
                         if (state.isFocused) {
                             nameFocused = true
                         } else if (nameFocused) {
-                            nameError = name.isBlank()
+                            nameError = name.isBlank() || name.trim().length > MAX_CATEGORY_NAME_LENGTH
                         }
                     }
             )
@@ -109,7 +114,10 @@ fun AdminCreateCategoryScreen(
                 isError = descriptionError,
                 supportingText = {
                     if (descriptionError) {
-                        Text("Description cannot be empty")
+                        Text(
+                            if (description.isBlank()) "Description cannot be empty"
+                            else "Description must be $MAX_CATEGORY_DESCRIPTION_LENGTH characters or fewer"
+                        )
                     }
                 },
                 modifier = Modifier
@@ -118,15 +126,20 @@ fun AdminCreateCategoryScreen(
                         if (state.isFocused) {
                             descriptionFocused = true
                         } else if (descriptionFocused) {
-                            descriptionError = description.isBlank()
+                            descriptionError =
+                                description.isBlank() ||
+                                        description.trim().length > MAX_CATEGORY_DESCRIPTION_LENGTH
                         }
                     }
             )
             Button(
                 enabled = !isLoading,
                 onClick = {
-                    nameError = name.isBlank()
-                    descriptionError = description.isBlank()
+                    nameError =
+                        name.isBlank() || name.trim().length > MAX_CATEGORY_NAME_LENGTH
+                    descriptionError =
+                        description.isBlank() ||
+                                description.trim().length > MAX_CATEGORY_DESCRIPTION_LENGTH
 
                     if (!nameError && !descriptionError) {
                         error = null
@@ -148,7 +161,10 @@ fun AdminCreateCategoryScreen(
                                     if (isEditMode) {
                                         onUpdateCategory(savedCategory)
                                     } else {
-                                        onCreateCategory(name, description)
+                                        onCreateCategory(
+                                            savedCategory.name,
+                                            savedCategory.description
+                                        )
                                     }
                                 }
                                 .onFailure {

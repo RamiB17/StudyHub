@@ -50,6 +50,8 @@ import com.example.studyhub.data.FirebaseAuthRepository
 import com.example.studyhub.data.FirebaseModelRepository
 import com.example.studyhub.models.Category
 import com.example.studyhub.models.Course
+import com.example.studyhub.validation.isValidCourseCode
+import com.example.studyhub.validation.isValidTerm
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -167,7 +169,7 @@ fun CreateCourseScreen(
                 isError = codeError,
                 supportingText = {
                     if (codeError) {
-                        Text("Code cannot be empty")
+                        Text("Enter a course code in the format ABC1234")
                     }
                 },
                 modifier = Modifier
@@ -176,7 +178,7 @@ fun CreateCourseScreen(
                         if (state.isFocused) {
                             codeFocused = true
                         } else if (codeFocused) {
-                            codeError = code.isBlank()
+                            codeError = !isValidCourseCode(code)
                         }
                     }
             )
@@ -265,7 +267,7 @@ fun CreateCourseScreen(
                 isError = termError,
                 supportingText = {
                     if (termError) {
-                        Text("Term cannot be empty")
+                        Text("Enter the four-digit course year")
                     }
                 },
                 keyboardOptions = KeyboardOptions(
@@ -277,7 +279,7 @@ fun CreateCourseScreen(
                         if (state.isFocused) {
                             termFocused = true
                         } else if (termFocused) {
-                            termError = term.isBlank()
+                            termError = !isValidTerm(term)
                         }
                     }
             )
@@ -327,9 +329,9 @@ fun CreateCourseScreen(
                 enabled = !isLoading && (isEditMode || categories.isNotEmpty()),
                 onClick = {
                     titleError = title.isBlank()
-                    codeError = code.isBlank()
+                    codeError = !isValidCourseCode(code)
                     categoryError = selectedCategory == null
-                    termError = term.isBlank()
+                    termError = !isValidTerm(term)
 
                     if (!titleError && !codeError && !categoryError && !termError) {
                         error = null
@@ -344,10 +346,10 @@ fun CreateCourseScreen(
                             val savedCourse = Course(
                                 id = course?.id ?: "0",
                                 title = title,
-                                code = code,
+                                code = code.trim().uppercase(),
                                 imageIndex = imageIndex,
                                 category = category,
-                                term = term,
+                                term = term.trim(),
                                 location = location,
                                 owner = course?.owner ?: auth.getCurrentUser().getOrNull()
                                 ?: run {

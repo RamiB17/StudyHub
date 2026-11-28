@@ -4,8 +4,11 @@ import com.example.studyhub.models.Category
 import com.example.studyhub.models.Course
 import com.example.studyhub.models.MembershipRequest
 import com.example.studyhub.models.StudyGroup
+import com.example.studyhub.models.StudyGroupDetails
 import com.example.studyhub.models.StudyGroupFinder
 import com.example.studyhub.models.Task
+import com.example.studyhub.validation.MAX_CATEGORY_DESCRIPTION_LENGTH
+import com.example.studyhub.validation.MAX_CATEGORY_NAME_LENGTH
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
@@ -32,15 +35,16 @@ class FirebaseModelRepository(
      */
     fun categoryMapping(category: Category): Map<String, Any?> {
         return mapOf(
-            "name" to category.name,
-            "description" to category.description
+            "name" to category.name.trim(),
+            "description" to category.description.trim()
         )
     }
 
     suspend fun createCategory(category: Category): Result<Unit> {
         return try {
+            validateCategory(category)
             val categoryData = categoryMapping(category)
-            firestore.collection("categories")
+            categories
                 .add(categoryData)
                 .await()
 
@@ -54,8 +58,9 @@ class FirebaseModelRepository(
         category: Category
     ): Result<Unit> {
         return try {
+            validateCategory(category, category.id)
             val categoryData = categoryMapping(category)
-            firestore.collection("categories")
+            categories
                 .document(category.id)
                 .set(categoryData)
                 .await()
@@ -64,6 +69,29 @@ class FirebaseModelRepository(
         } catch (exception: Exception) {
             Result.failure(exception)
         }
+    }
+
+    private suspend fun validateCategory(
+        category: Category,
+        excludedCategoryId: String? = null
+    ) {
+        val name = category.name.trim()
+        val description = category.description.trim()
+        require(name.isNotEmpty()) { "Category name cannot be empty." }
+        require(name.length <= MAX_CATEGORY_NAME_LENGTH) {
+            "Category name must be $MAX_CATEGORY_NAME_LENGTH characters or fewer."
+        }
+        require(description.isNotEmpty()) { "Category description cannot be empty." }
+        require(description.length <= MAX_CATEGORY_DESCRIPTION_LENGTH) {
+            "Category description must be $MAX_CATEGORY_DESCRIPTION_LENGTH characters or fewer."
+        }
+
+        val existingCategories = getListOfCategories().getOrElse { throw it }
+        require(
+            existingCategories.none {
+                it.id != excludedCategoryId && it.name.trim().equals(name, ignoreCase = true)
+            }
+        ) { "A category with this name already exists." }
     }
 
 
@@ -215,7 +243,9 @@ class FirebaseModelRepository(
 
     suspend fun getListOfCourse(): Result<List<Course>> {
         return try {
-            val courseSnapshot = courses.get().await()
+            val ownerId = auth.currentUser?.uid
+                ?: return Result.failure(IllegalStateException("No user is currently logged in"))
+            val courseSnapshot = courses.whereEqualTo("owner", ownerId).get().await()
             val categories = getListOfCategories().getOrElse { return Result.failure(it) }
             val categoriesById = categories.associateBy { it.id }
             Result.success(

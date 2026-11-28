@@ -2,6 +2,7 @@ package com.example.studyhub.data
 
 import com.example.studyhub.models.User
 import com.example.studyhub.models.UserRole
+import com.example.studyhub.validation.isValidUsername
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
@@ -21,6 +22,13 @@ class FirebaseAuthRepository(
     ): Result<User> {
         return try {
             val normalizedUsername = username.trim().lowercase()
+            if (!isValidUsername(normalizedUsername)) {
+                return Result.failure(
+                    IllegalArgumentException(
+                        "Username must be 3-20 characters and contain only letters, numbers, or underscores."
+                    )
+                )
+            }
             if (usernames.document(normalizedUsername).get().await().exists()) {
                 return Result.failure(Exception("Username already exists"))
             }

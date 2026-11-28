@@ -73,7 +73,7 @@ fun LoginScreen(
             isError = usernameError,
             supportingText = {
                 if (usernameError) {
-                    Text(text = stringResource(R.string.invalid_username))
+                    Text(text = "Please enter your username")
 
                 }
             },

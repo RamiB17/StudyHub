@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.example.studyhub.R
 import com.example.studyhub.data.FirebaseAuthRepository
 import com.example.studyhub.models.UserRole
+import com.example.studyhub.validation.isValidUsername
 import kotlinx.coroutines.launch
 import java.util.UUID
 
@@ -119,7 +120,7 @@ fun CreateAccountScreen(
                 supportingText = {
                     if (usernameError) {
                         Text(
-                            text = stringResource(R.string.invalid_username)
+                            text = "Username must be 3-20 characters and use only letters, numbers, or underscores"
                         )
                     }
                 },
@@ -130,7 +131,7 @@ fun CreateAccountScreen(
                         if (state.isFocused) {
                             usernameFocused = true
                         } else if (usernameFocused) {
-                            usernameError = username.isBlank()
+                            usernameError = !isValidUsername(username.trim())
                         }
                     }
             )
@@ -275,7 +276,7 @@ fun CreateAccountScreen(
                 onClick = {
                     registrationError = null
 
-                    usernameError = username.isBlank()
+                    usernameError = !isValidUsername(username.trim())
                     emailError = invalidEmail(email)
                     passwordError = password.length < 6
                     confirmPasswordError =
