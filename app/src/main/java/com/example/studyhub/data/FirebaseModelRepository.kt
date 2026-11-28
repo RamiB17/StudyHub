@@ -465,6 +465,42 @@ class FirebaseModelRepository(
         }
     }
 
+    suspend fun getOpenStudyGroupDetails(groupId: String): Result<StudyGroupDetails> {
+        return try {
+            val document = studyGroups.document(groupId).get().await()
+            check(document.exists() && document.getBoolean("active") == true) {
+                "This study group is no longer available."
+            }
+
+            val memberIds = (document.get("memberIds") as? List<*>)
+                ?.filterIsInstance<String>()
+                ?: emptyList()
+            val group = StudyGroup(
+                id = document.id,
+                name = document.getString("name").orEmpty(),
+                description = document.getString("description").orEmpty(),
+                courseId = document.getString("courseId").orEmpty(),
+                courseTitle = document.getString("courseTitle").orEmpty(),
+                courseCode = document.getString("courseCode").orEmpty(),
+                categoryName = document.getString("categoryName").orEmpty(),
+                leaderId = document.getString("leaderId").orEmpty(),
+                meetingDetails = document.getString("meetingDetails").orEmpty(),
+                capacity = document.getLong("capacity")?.toInt() ?: 0,
+                active = true,
+                memberIds = memberIds
+            )
+            val members = memberIds.map { memberId ->
+                authRepository.getUser(memberId).getOrElse { return Result.failure(it) }
+            }
+
+            Result.success(StudyGroupDetails(group, members))
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
     suspend fun getMyMembershipRequests(): Result<List<MembershipRequest>> {
         val user = auth.currentUser
 

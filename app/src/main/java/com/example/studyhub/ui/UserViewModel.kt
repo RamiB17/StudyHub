@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.studyhub.data.FirebaseAuthRepository
 import com.example.studyhub.data.FirebaseModelRepository
 import com.example.studyhub.models.MembershipRequest
+import com.example.studyhub.models.StudyGroupDetails
 import com.example.studyhub.models.StudyGroupFinder
 import com.example.studyhub.models.User
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,6 +66,34 @@ class UserViewModel(
                 .onFailure {
                     searchErrorFlow.value = it.message ?: "Unable to load study groups."
                 }
+        }
+    }
+
+    private val _studyGroupDetails = MutableStateFlow<StudyGroupDetails?>(null)
+    val studyGroupDetails = _studyGroupDetails.asStateFlow()
+    private val _studyGroupDetailsLoading = MutableStateFlow(false)
+    val studyGroupDetailsLoading = _studyGroupDetailsLoading.asStateFlow()
+    private val _studyGroupDetailsError = MutableStateFlow("")
+    val studyGroupDetailsError = _studyGroupDetailsError.asStateFlow()
+
+    fun loadStudyGroupDetails(groupId: String) {
+        if (_studyGroupDetailsLoading.value) return
+
+        _studyGroupDetails.value = null
+        _studyGroupDetailsError.value = ""
+        _studyGroupDetailsLoading.value = true
+
+        viewModelScope.launch {
+            try {
+                modelRepository.getOpenStudyGroupDetails(groupId)
+                    .onSuccess { _studyGroupDetails.value = it }
+                    .onFailure {
+                        _studyGroupDetailsError.value =
+                            it.message ?: "Unable to load study group details."
+                    }
+            } finally {
+                _studyGroupDetailsLoading.value = false
+            }
         }
     }
 
