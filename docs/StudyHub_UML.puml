@@ -7,9 +7,25 @@ class User {
   + username : String
   + studentNumber : String
   + email : String
+  + password : String
   + role : UserRole
   + isEnabled : Boolean = true
   + hasPermission(permission : Permission) : Boolean
+}
+
+class Student {
+  + requestMembership(group : StudyGroup)
+}
+
+class StudyGroupLeader {
+  + createStudyGroup()
+  + reviewMembershipRequests()
+}
+
+class Administrator {
+  + manageAccounts()
+  + manageCategories()
+  + moderateStudyGroups()
 }
 
 enum UserRole {
@@ -30,6 +46,12 @@ enum Permission {
   VIEW_USERS
   ENABLE_DISABLE_ACCOUNT
   MODERATE_GROUPS
+}
+
+enum MembershipStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
 }
 
 class Category {
@@ -59,12 +81,43 @@ class Task {
   + createdBy: User
 }
 
+class StudyGroup {
+  + id : String
+  + name : String
+  + description : String
+  + course : Course
+  + courseTitle : String
+  + courseCode : String
+  + categoryName : String
+  + meetingDetails : String
+  + capacity : Int
+  + active : Boolean
+  + members : List<User>
+}
+
+class MembershipRequest {
+  + groupId : String
+  + groupName : String
+  + status : MembershipStatus
+  + student : User
+  + studentId : String
+}
+
 User "*" --> "1" UserRole : role
 UserRole "1..*" --> "1..*" Permission : permissions
 User ..> Permission : checks
+User <|-- Student
+User <|-- StudyGroupLeader
+User <|-- Administrator
 Course "*" --> "1" Category : category
 Course "0..*" --> "1" User : owner
 Course "1" -- "0..*" Task : tasks
 Task "0..*" --> "1" User : createdBy
+StudyGroup "0..*" --> "1" Course : course
+StudyGroup "0..*" --> "1" StudyGroupLeader : leader
+StudyGroup "0..*" -- "0..*" Student : members
+MembershipRequest "0..*" --> "1" Student : student
+MembershipRequest "0..*" --> "1" StudyGroup : group
+Administrator "1" --> "0..*" Category : manages
 
 @enduml
