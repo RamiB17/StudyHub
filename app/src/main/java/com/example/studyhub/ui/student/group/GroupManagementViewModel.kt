@@ -115,6 +115,19 @@ class GroupManagementViewModel : ViewModel() {
         }
     }
 
+    fun removeMember(groupId: String, studentId: String) {
+        runMembershipAction {
+            repository.removeStudyGroupMember(groupId, studentId)
+                .onSuccess {
+                    refreshGroups()
+                    refreshMembership(groupId)
+                }
+                .onFailure {
+                    _membershipError.value = it.message ?: "Unable to remove this member."
+                }
+        }
+    }
+
     private suspend fun refreshMembership(groupId: String) {
         repository.getGroupMembershipRequests(groupId)
             .onSuccess { _membershipRequests.value = it }

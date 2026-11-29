@@ -57,6 +57,7 @@ fun StudyGroupsScreen(
     val studyGroupDetailsLoading by viewModel.studyGroupDetailsLoading.collectAsStateWithLifecycle()
     val studyGroupDetailsError by viewModel.studyGroupDetailsError.collectAsStateWithLifecycle()
     var selectedGroupId by remember { mutableStateOf<String?>(null) }
+    var groupPendingLeaveId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(userId) {
         viewModel.loadStudyGroups()
@@ -224,7 +225,10 @@ fun StudyGroupsScreen(
                 val details = studyGroupDetails?.takeIf { it.group.id == groupId }
 
                 AlertDialog(
-                    onDismissRequest = { selectedGroupId = null },
+                    onDismissRequest = {
+                        selectedGroupId = null
+                        groupPendingLeaveId = null
+                    },
                     title = { Text(details?.group?.name ?: "Study Group Details") },
                     text = {
                         LazyColumn(
@@ -271,11 +275,57 @@ fun StudyGroupsScreen(
                         }
                     },
                     confirmButton = {
-                        TextButton(onClick = { selectedGroupId = null }) {
+                        TextButton(
+                            onClick = {
+                                selectedGroupId = null
+                                groupPendingLeaveId = null
+                            }
+                        ) {
                             Text("Close")
+                        }
+                    },
+                    dismissButton = {
+                        details?.takeIf { userId in it.group.memberIds }?.let { groupDetails ->
+                            TextButton(
+                                onClick = { groupPendingLeaveId = groupDetails.group.id },
+                                enabled = !reqBusy && !studyGroupDetailsLoading
+                            ) {
+                                Text("Leave group")
+                            }
                         }
                     }
                 )
+
+                groupPendingLeaveId?.let { groupId ->
+                    val groupName = details?.group?.name ?: "this study group"
+                    AlertDialog(
+                        onDismissRequest = {
+                            if (!reqBusy) groupPendingLeaveId = null
+                        },
+                        title = { Text("Leave study group?") },
+                        text = { Text("Are you sure you want to leave $groupName?") },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    viewModel.leaveStudyGroup(groupId)
+                                    groupPendingLeaveId = null
+                                    selectedGroupId = null
+                                },
+                                enabled = !reqBusy
+                            ) {
+                                Text("Leave")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(
+                                onClick = { groupPendingLeaveId = null },
+                                enabled = !reqBusy
+                            ) {
+                                Text("Cancel")
+                            }
+                        }
+                    )
+                }
             }
         }
     }

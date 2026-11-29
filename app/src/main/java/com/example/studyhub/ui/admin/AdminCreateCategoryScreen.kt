@@ -98,7 +98,8 @@ fun AdminCreateCategoryScreen(
                         if (state.isFocused) {
                             nameFocused = true
                         } else if (nameFocused) {
-                            nameError = name.isBlank() || name.trim().length > MAX_CATEGORY_NAME_LENGTH
+                            nameError =
+                                name.isBlank() || name.trim().length > MAX_CATEGORY_NAME_LENGTH
                         }
                     }
             )

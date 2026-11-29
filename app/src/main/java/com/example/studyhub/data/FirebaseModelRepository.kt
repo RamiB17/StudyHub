@@ -693,6 +693,64 @@ class FirebaseModelRepository(
         }
     }
 
+    suspend fun removeStudyGroupMember(
+        groupId: String,
+        studentId: String
+    ): Result<Unit> {
+        val userId = auth.currentUser?.uid
+            ?: return Result.failure(IllegalStateException("Please sign in first."))
+
+        return try {
+            val groupRef = studyGroups.document(groupId)
+            val userRef = firestore.collection("users").document(userId)
+            val requestRef = firestore.collection("membershipRequests")
+                .document("$groupId+$studentId")
+
+            firestore.runTransaction { transaction ->
+                val group = transaction.get(groupRef)
+                val user = transaction.get(userRef)
+                val request = transaction.get(requestRef)
+
+                check(group.exists()) {
+                    "Study group does not exist."
+                }
+
+                val isEnabledAdmin =
+                    user.getString("role") == "ADMIN" && user.getBoolean("isEnabled") == true
+                val isEnabledOwner =
+                    group.getString("leaderId") == userId &&
+                            user.getString("role") == "GROUP_LEADER" &&
+                            user.getBoolean("isEnabled") == true
+                val isSelfRemoval = studentId == userId
+                check(isEnabledOwner || isEnabledAdmin || isSelfRemoval) {
+                    "Only the member, owning group leader, or an enabled admin can remove members."
+                }
+
+                val members = (group.get("memberIds") as? List<*>).orEmpty()
+                check(studentId in members) {
+                    "This student is not a member of the study group."
+                }
+
+                transaction.update(groupRef, "memberIds", FieldValue.arrayRemove(studentId))
+                if (request.getString("status") == "accepted") {
+                    transaction.delete(requestRef)
+                }
+            }.await()
+
+            Result.success(Unit)
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
+    suspend fun leaveStudyGroup(groupId: String): Result<Unit> {
+        val userId = auth.currentUser?.uid
+            ?: return Result.failure(IllegalStateException("Please sign in first."))
+        return removeStudyGroupMember(groupId, userId)
+    }
+
 
     // ###### Study Groups ######
 

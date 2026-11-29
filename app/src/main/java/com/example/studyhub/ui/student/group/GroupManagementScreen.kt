@@ -64,6 +64,7 @@ fun GroupManagementScreen(
         mutableStateOf<StudyGroup?>(null)
     }
     var membershipGroupId by remember { mutableStateOf<String?>(null) }
+    var memberPendingRemovalId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(isAdmin) {
         viewModel.loadGroups(isAdmin)
@@ -184,6 +185,7 @@ fun GroupManagementScreen(
                             }
                             OutlinedButton(
                                 onClick = {
+                                    memberPendingRemovalId = null
                                     viewModel.loadMembership(group.id)
                                     membershipGroupId = group.id
                                 },
@@ -204,7 +206,12 @@ fun GroupManagementScreen(
         val full = group.memberIds.size >= group.capacity
 
         AlertDialog(
-            onDismissRequest = { if (!membershipLoading) membershipGroupId = null },
+            onDismissRequest = {
+                if (!membershipLoading) {
+                    membershipGroupId = null
+                    memberPendingRemovalId = null
+                }
+            },
             title = { Text(group.name) },
             text = {
                 LazyColumn(
@@ -225,7 +232,21 @@ fun GroupManagementScreen(
                         item { Text("No members yet.") }
                     }
                     items(group.memberIds) { memberId ->
-                        Text(namesById[memberId].orEmpty().ifBlank { memberId })
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                namesById[memberId].orEmpty().ifBlank { memberId },
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = { memberPendingRemovalId = memberId },
+                                enabled = !membershipLoading
+                            ) {
+                                Text("Remove")
+                            }
+                        }
                     }
 
                     item { Text("Pending requests") }
@@ -270,7 +291,10 @@ fun GroupManagementScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = { membershipGroupId = null },
+                    onClick = {
+                        membershipGroupId = null
+                        memberPendingRemovalId = null
+                    },
                     enabled = !membershipLoading
                 ) {
                     Text("Close")
@@ -285,6 +309,38 @@ fun GroupManagementScreen(
                 }
             }
         )
+
+        memberPendingRemovalId?.let { studentId ->
+            val memberName = namesById[studentId].orEmpty().ifBlank { studentId }
+            AlertDialog(
+                onDismissRequest = {
+                    if (!membershipLoading) memberPendingRemovalId = null
+                },
+                title = { Text("Remove group member?") },
+                text = {
+                    Text("Remove $memberName from ${group.name}?")
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            viewModel.removeMember(group.id, studentId)
+                            memberPendingRemovalId = null
+                        },
+                        enabled = !membershipLoading
+                    ) {
+                        Text("Remove")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { memberPendingRemovalId = null },
+                        enabled = !membershipLoading
+                    ) {
+                        Text("Cancel")
+                    }
+                }
+            )
+        }
     }
 
     editingGroup?.let { group ->

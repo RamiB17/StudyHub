@@ -149,4 +149,30 @@ class UserViewModel(
             }
         }
     }
+
+    fun leaveStudyGroup(groupId: String) {
+        if (_isMembershipRequestBusy.value) {
+            return
+        }
+        _isMembershipRequestBusy.value = true
+        _membershipRequestError.value = ""
+
+        viewModelScope.launch {
+            try {
+                modelRepository.leaveStudyGroup(groupId)
+                    .onSuccess {
+                        _membershipRequests.value =
+                            _membershipRequests.value.filterNot { it.groupId == groupId }
+                        loadStudyGroups()
+                        loadStudyGroupDetails(groupId)
+                    }
+                    .onFailure { exception ->
+                        _membershipRequestError.value =
+                            exception.message ?: "Unable to leave this study group."
+                    }
+            } finally {
+                _isMembershipRequestBusy.value = false
+            }
+        }
+    }
 }
