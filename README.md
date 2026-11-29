@@ -14,7 +14,9 @@
 
 https://github.com/SEG2105-Garzon-uOttawa/seg2105f26-group_81_project
 
-You can find our UML code (.puml) in /docs/StudyHub_UML.puml
+You can find our UML code (.puml) in /docs/StudyHub_UML.puml and the rendered diagram in /docs/StudyHub_UML.svg
+
+The final report (Deliverable 4) is in /docs/final-report/report.html. The debug APK is built with `./gradlew assembleDebug` and submitted as `group81_debug_apk.apk`.
 
 ## Notes
 
