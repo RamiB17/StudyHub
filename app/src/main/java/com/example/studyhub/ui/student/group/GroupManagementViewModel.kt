@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 class GroupManagementViewModel : ViewModel() {
 
     private val repository = FirebaseModelRepository()
+    private var isAdminMode = false
 
     private val _groups = MutableStateFlow<List<StudyGroup>>(emptyList())
     val groups = _groups.asStateFlow()
@@ -35,13 +36,10 @@ class GroupManagementViewModel : ViewModel() {
     private val _membershipError = MutableStateFlow("")
     val membershipError = _membershipError.asStateFlow()
 
-    init {
-        loadGroups()
-    }
-
-    fun loadGroups() {
+    fun loadGroups(adminMode: Boolean = isAdminMode) {
         if (_loading.value) return
 
+        isAdminMode = adminMode
         viewModelScope.launch {
             _loading.value = true
             _error.value = ""
@@ -61,7 +59,12 @@ class GroupManagementViewModel : ViewModel() {
     }
 
     private suspend fun refreshGroups() {
-        repository.getMyStudyGroups()
+        val result = if (isAdminMode) {
+            repository.getAllStudyGroups()
+        } else {
+            repository.getMyStudyGroups()
+        }
+        result
             .onSuccess { _groups.value = it }
             .onFailure {
                 _error.value = it.message ?: "Unable to load groups."

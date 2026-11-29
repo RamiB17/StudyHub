@@ -1,13 +1,13 @@
 package com.example.studyhub.ui.student
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -193,6 +193,14 @@ fun StudyGroupsScreen(
                                     )
                                 }
 
+                                group.memberCount >= group.capacity -> {
+                                    Text(
+                                        text = "Group is full",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+
                                 else -> {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -248,12 +256,16 @@ fun StudyGroupsScreen(
                                 item {
                                     Text(if (group.active) "Status: Active" else "Status: Inactive")
                                 }
-                                item { Text("Members:") }
-                                if (groupDetails.members.isEmpty()) {
-                                    item { Text("- No members yet.") }
-                                }
-                                items(groupDetails.members, key = { it.id }) { member ->
-                                    Text("- " + member.username.ifBlank { member.id })
+                                if (groupDetails.canViewMembers) {
+                                    item { Text("Members:") }
+                                    if (groupDetails.members.isEmpty()) {
+                                        item { Text("- No members yet.") }
+                                    }
+                                    items(groupDetails.members, key = { it.id }) { member ->
+                                        Text("- " + member.username.ifBlank { member.id })
+                                    }
+                                } else {
+                                    item { Text("Only group members can see the member list.") }
                                 }
                             }
                         }

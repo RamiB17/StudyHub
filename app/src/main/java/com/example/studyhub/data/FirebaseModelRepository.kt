@@ -454,7 +454,11 @@ class FirebaseModelRepository(
                     title = document.getString("courseTitle").orEmpty(),
                     code = document.getString("courseCode").orEmpty(),
                     fieldName = document.getString("categoryName").orEmpty(),
-                    leaderId = document.getString("leaderId").orEmpty()
+                    leaderId = document.getString("leaderId").orEmpty(),
+                    memberCount = (document.get("memberIds") as? List<*>)
+                        ?.filterIsInstance<String>()
+                        ?.size ?: 0,
+                    capacity = document.getLong("capacity")?.toInt() ?: 0
                 )
             }
             Result.success(listOfGroups)
@@ -489,11 +493,18 @@ class FirebaseModelRepository(
                 active = true,
                 memberIds = memberIds
             )
-            val members = memberIds.map { memberId ->
-                authRepository.getUser(memberId).getOrElse { return Result.failure(it) }
+            val currentUserId = auth.currentUser?.uid
+            val canViewMembers =
+                currentUserId == group.leaderId || currentUserId?.let(memberIds::contains) == true
+            val members = if (canViewMembers) {
+                memberIds.map { memberId ->
+                    authRepository.getUser(memberId).getOrElse { return Result.failure(it) }
+                }
+            } else {
+                emptyList()
             }
 
-            Result.success(StudyGroupDetails(group, members))
+            Result.success(StudyGroupDetails(group, members, canViewMembers))
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
@@ -585,13 +596,16 @@ class FirebaseModelRepository(
     suspend fun getGroupMembershipRequests(
         groupId: String
     ): Result<List<MembershipRequest>> {
-        val leaderId = auth.currentUser?.uid
+        val userId = auth.currentUser?.uid
             ?: return Result.failure(IllegalStateException("Please sign in first."))
 
         return try {
             val group = studyGroups.document(groupId).get().await()
-            check(group.getString("leaderId") == leaderId) {
-                "Only the owning group leader can view these requests."
+            val user = firestore.collection("users").document(userId).get().await()
+            val isEnabledAdmin =
+                user.getString("role") == "ADMIN" && user.getBoolean("isEnabled") == true
+            check(group.getString("leaderId") == userId || isEnabledAdmin) {
+                "Only the owning group leader or an enabled admin can view these requests."
             }
             val requests =
                 firestore.collection("membershipRequests").whereEqualTo("groupId", groupId).get()
@@ -622,24 +636,26 @@ class FirebaseModelRepository(
         studentId: String,
         accept: Boolean
     ): Result<Unit> {
-        val leaderId = auth.currentUser?.uid
+        val userId = auth.currentUser?.uid
             ?: return Result.failure(IllegalStateException("Please sign in first."))
 
         return try {
             val groupRef = studyGroups.document(groupId)
             val requestRef = firestore.collection("membershipRequests")
                 .document("$groupId+$studentId")
-            val leaderRef = firestore.collection("users").document(leaderId)
+            val userRef = firestore.collection("users").document(userId)
 
             firestore.runTransaction { transaction ->
                 val group = transaction.get(groupRef)
-                val leader = transaction.get(leaderRef)
-                check(
-                    group.getString("leaderId") == leaderId &&
-                            leader.getString("role") == "GROUP_LEADER" &&
-                            leader.getBoolean("isEnabled") == true
-                ) {
-                    "Only the owning group leader can manage these requests."
+                val user = transaction.get(userRef)
+                val isEnabledAdmin =
+                    user.getString("role") == "ADMIN" && user.getBoolean("isEnabled") == true
+                val isEnabledOwner =
+                    group.getString("leaderId") == userId &&
+                            user.getString("role") == "GROUP_LEADER" &&
+                            user.getBoolean("isEnabled") == true
+                check(isEnabledOwner || isEnabledAdmin) {
+                    "Only the owning group leader or an enabled admin can manage these requests."
                 }
 
                 val request = transaction.get(requestRef)
@@ -756,6 +772,43 @@ class FirebaseModelRepository(
     }
 
 
+    private fun studyGroupFromDocument(document: DocumentSnapshot): StudyGroup {
+        return StudyGroup(
+            id = document.id,
+            name = document.getString("name").orEmpty(),
+            description = document.getString("description").orEmpty(),
+            courseId = document.getString("courseId").orEmpty(),
+            courseTitle = document.getString("courseTitle").orEmpty(),
+            courseCode = document.getString("courseCode").orEmpty(),
+            categoryName = document.getString("categoryName").orEmpty(),
+            leaderId = document.getString("leaderId").orEmpty(),
+            meetingDetails = document.getString("meetingDetails").orEmpty(),
+            capacity = document.getLong("capacity")?.toInt() ?: 0,
+            active = document.getBoolean("active") ?: false,
+            memberIds = (document.get("memberIds") as? List<*>)
+                ?.filterIsInstance<String>() ?: emptyList()
+        )
+    }
+
+    suspend fun getAllStudyGroups(): Result<List<StudyGroup>> {
+        val userId = auth.currentUser?.uid
+            ?: return Result.failure(Exception("Please sign in first."))
+
+        return try {
+            val user = firestore.collection("users").document(userId).get().await()
+            check(user.getString("role") == "ADMIN" && user.getBoolean("isEnabled") == true) {
+                "Only enabled admins can view all study groups."
+            }
+
+            val documents = studyGroups.get().await()
+            Result.success(documents.documents.map(::studyGroupFromDocument))
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: Exception) {
+            Result.failure(exception)
+        }
+    }
+
     suspend fun getMyStudyGroups(): Result<List<StudyGroup>> {
         return try {
             val userId = auth.currentUser?.uid
@@ -768,23 +821,7 @@ class FirebaseModelRepository(
                 .get()
                 .await()
 
-            val groups = documents.documents.map { document ->
-                StudyGroup(
-                    id = document.id,
-                    name = document.getString("name").orEmpty(),
-                    description = document.getString("description").orEmpty(),
-                    courseId = document.getString("courseId").orEmpty(),
-                    courseTitle = document.getString("courseTitle").orEmpty(),
-                    courseCode = document.getString("courseCode").orEmpty(),
-                    categoryName = document.getString("categoryName").orEmpty(),
-                    leaderId = document.getString("leaderId").orEmpty(),
-                    meetingDetails = document.getString("meetingDetails").orEmpty(),
-                    capacity = document.getLong("capacity")?.toInt() ?: 0,
-                    active = document.getBoolean("active") ?: false,
-                    memberIds = (document.get("memberIds") as? List<*>)
-                        ?.filterIsInstance<String>() ?: emptyList()
-                )
-            }
+            val groups = documents.documents.map(::studyGroupFromDocument)
 
             Result.success(groups)
 
@@ -814,16 +851,20 @@ class FirebaseModelRepository(
             }
 
             val reference = studyGroups.document(group.id)
+            val userReference = firestore.collection("users").document(userId)
 
             firestore.runTransaction { transaction ->
                 val document = transaction.get(reference)
+                val user = transaction.get(userReference)
 
                 check(document.exists()) {
                     "Study group does not exist."
                 }
 
-                check(document.getString("leaderId") == userId) {
-                    "You do not own this study group."
+                val isEnabledAdmin =
+                    user.getString("role") == "ADMIN" && user.getBoolean("isEnabled") == true
+                check(document.getString("leaderId") == userId || isEnabledAdmin) {
+                    "Only the owning group leader or an enabled admin can edit this group."
                 }
 
                 val members = document.get("memberIds") as? List<*>
@@ -865,16 +906,20 @@ class FirebaseModelRepository(
                 )
 
             val reference = studyGroups.document(groupId)
+            val userReference = firestore.collection("users").document(userId)
 
             firestore.runTransaction { transaction ->
                 val document = transaction.get(reference)
+                val user = transaction.get(userReference)
 
                 check(document.exists()) {
                     "Study group does not exist."
                 }
 
-                check(document.getString("leaderId") == userId) {
-                    "You do not own this study group."
+                val isEnabledAdmin =
+                    user.getString("role") == "ADMIN" && user.getBoolean("isEnabled") == true
+                check(document.getString("leaderId") == userId || isEnabledAdmin) {
+                    "Only the owning group leader or an enabled admin can change its status."
                 }
 
                 transaction.update(reference, "active", active)
@@ -900,16 +945,20 @@ class FirebaseModelRepository(
                 )
 
             val reference = studyGroups.document(groupId)
+            val userReference = firestore.collection("users").document(userId)
 
             firestore.runTransaction { transaction ->
                 val document = transaction.get(reference)
+                val user = transaction.get(userReference)
 
                 check(document.exists()) {
                     "Study group does not exist."
                 }
 
-                check(document.getString("leaderId") == userId) {
-                    "You do not own this study group."
+                val isEnabledAdmin =
+                    user.getString("role") == "ADMIN" && user.getBoolean("isEnabled") == true
+                check(document.getString("leaderId") == userId || isEnabledAdmin) {
+                    "Only the owning group leader or an enabled admin can delete this group."
                 }
 
                 transaction.delete(reference)

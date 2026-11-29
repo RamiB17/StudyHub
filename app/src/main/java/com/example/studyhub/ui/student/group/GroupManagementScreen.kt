@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +45,7 @@ import com.example.studyhub.models.StudyGroup
 @Composable
 fun GroupManagementScreen(
     onNavigateBack: () -> Unit,
+    isAdmin: Boolean = false,
     viewModel: GroupManagementViewModel = viewModel()
 ) {
     val groups by viewModel.groups.collectAsStateWithLifecycle()
@@ -62,10 +64,15 @@ fun GroupManagementScreen(
         mutableStateOf<StudyGroup?>(null)
     }
     var membershipGroupId by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(isAdmin) {
+        viewModel.loadGroups(isAdmin)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("My Study Groups") },
+                title = { Text(if (isAdmin) "Student Groups" else "My Study Groups") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
@@ -89,12 +96,14 @@ fun GroupManagementScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Button(
-                onClick = { editingGroup = StudyGroup() },
-                enabled = !loading,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Create Study Group")
+            if (!isAdmin) {
+                Button(
+                    onClick = { editingGroup = StudyGroup() },
+                    enabled = !loading,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Create Study Group")
+                }
             }
 
             if (loading) {
@@ -111,7 +120,10 @@ fun GroupManagementScreen(
             }
 
             if (groups.isEmpty() && !loading) {
-                Text("You have no study groups yet.")
+                Text(
+                    if (isAdmin) "There are no student groups yet."
+                    else "You have no study groups yet."
+                )
             }
 
             LazyColumn(
