@@ -7,7 +7,7 @@ const val MAX_CATEGORY_DESCRIPTION_LENGTH = 500
 
 private val usernamePattern = Regex("[A-Za-z0-9_]+")
 private val courseCodePattern = Regex("[A-Za-z]{3}[0-9]{4}")
-private val termPattern = Regex("[0-9]{4}")
+private val termPattern = Regex("[0-9]")
 
 fun isValidUsername(username: String): Boolean {
     return username.length in MIN_USERNAME_LENGTH..MAX_USERNAME_LENGTH &&
