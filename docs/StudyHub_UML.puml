@@ -1,7 +1,40 @@
 @startuml StudyHub_UML
-' Domain model - package com.example.studyhub.models (Deliverable 4)
-' Roles are modelled with UserRole + Permission (no User subclasses), see README.
+' Package com.example.studyhub.models
 skinparam classAttributeIconSize 0
+
+class User {
+  + id : String
+  + username : String
+  + studentNumber : String
+  + email : String
+  + password : String
+  + role : UserRole
+  + isEnabled : Boolean = true
+  + hasPermission(permission : Permission) : Boolean
+}
+
+class Student {
+  + requestMembership(group : StudyGroup)
+}
+
+class StudyGroupLeader {
+  + createStudyGroup()
+  + reviewMembershipRequests()
+}
+
+class Administrator {
+  + manageAccounts()
+  + manageCategories()
+  + moderateStudyGroups()
+}
+
+enum UserRole {
+  STUDENT
+  GROUP_LEADER
+  ADMIN
+  --
+  + permissions : Set<Permission>
+}
 
 enum Permission {
   MANAGE_OWN_COURSES
@@ -15,22 +48,10 @@ enum Permission {
   MODERATE_GROUPS
 }
 
-enum UserRole {
-  STUDENT
-  GROUP_LEADER
-  ADMIN
-  --
-  + permissions : Set<Permission>
-}
-
-class User {
-  + id : String
-  + username : String
-  + studentNumber : String
-  + email : String
-  + role : UserRole
-  + isEnabled : Boolean = true
-  + hasPermission(permission : Permission) : Boolean
+enum MembershipStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
 }
 
 class Category {
@@ -43,83 +64,60 @@ class Course {
   + id : String
   + title : String
   + code : String
-  + imageIndex : Int = 1
   + category : Category
-  + term : String
-  + location : String?
-  + owner : User
+  + term: String
+  + location: String?
+  + owner: User
+  + imageIndex: Int = 1
 }
 
 class Task {
   + id : String
-  + course : Course
   + title : String
+  + course : Course
   + description : String
-  + status : String
   + dueDate : Date
-  + createdBy : User?
+  + status: String
+  + createdBy: User
 }
 
 class StudyGroup {
   + id : String
   + name : String
   + description : String
-  + courseId : String
+  + course : Course
   + courseTitle : String
   + courseCode : String
   + categoryName : String
-  + leaderId : String
   + meetingDetails : String
   + capacity : Int
-  + active : Boolean = true
-  + memberIds : List<String>
+  + active : Boolean
+  + members : List<User>
 }
 
 class MembershipRequest {
   + groupId : String
   + groupName : String
-  + status : String
+  + status : MembershipStatus
   + student : User
-  + studentId : String {derived}
+  + studentId : String
 }
-
-class StudyGroupDetails {
-  + group : StudyGroup
-  + members : List<User>
-  + canViewMembers : Boolean
-}
-
-class StudyGroupFinder {
-  + id : String
-  + name : String
-  + title : String
-  + code : String
-  + fieldName : String
-  + leaderId : String
-  + memberCount : Int
-  + capacity : Int
-}
-
-note right of MembershipRequest
-  status ∈ {pending, accepted, rejected}
-  Stored with id "groupId+studentId",
-  so a student has at most one
-  request per group.
-end note
 
 User "*" --> "1" UserRole : role
-UserRole "*" --> "1..*" Permission : permissions
+UserRole "1..*" --> "1..*" Permission : permissions
+User ..> Permission : checks
+User <|-- Student
+User <|-- StudyGroupLeader
+User <|-- Administrator
 Course "*" --> "1" Category : category
-Course "*" --> "1" User : owner
-Task "*" --> "1" Course : course
-Task "*" --> "0..1" User : createdBy
-StudyGroup "*" --> "1" Course : course (courseId)
-StudyGroup "*" --> "1" User : leader (leaderId)
-StudyGroup "*" --> "0..capacity" User : members (memberIds)
-MembershipRequest "*" --> "1" StudyGroup : group (groupId)
-MembershipRequest "*" --> "1" User : student
-StudyGroupDetails "1" --> "1" StudyGroup : group
-StudyGroupDetails --> "*" User : members
-StudyGroupFinder ..> StudyGroup : <<search view of>>
+Course "0..*" --> "1" User : owner
+Course "1" -- "0..*" Task : tasks
+Task "0..*" --> "1" User : createdBy
+StudyGroup "0..*" --> "1" Course : course
+StudyGroup "0..*" --> "1" StudyGroupLeader : leader
+StudyGroup "0..*" -- "0..*" Student : members
+MembershipRequest "0..*" --> "1" Student : student
+MembershipRequest "0..*" --> "1" StudyGroup : group
+Administrator "1" --> "0..*" Category : manages
 
 @enduml
