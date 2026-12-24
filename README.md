@@ -1,31 +1,38 @@
 # StudyHub
 
-StudyHub is an Android app for organizing coursework and finding study partners. Students can track assignments, search for groups by course code, and request a spot in a group that fits their schedule.
+StudyHub is an Android application designed to help students organize their coursework, manage assignments and find study partners. Students can search for study groups, request membership and collaborate with classmates based on their courses and availability.
 
 **Kotlin · Jetpack Compose · Firebase Authentication · Cloud Firestore**
 
-## My contributions
+## My Contributions
 
-I’m [Rami Badran](https://github.com/RamiB17). I worked on the student side of group discovery and membership requests as part of a five-person team.
+I'm [Rami Badran](https://github.com/RamiB17). I developed StudyHub alongside four other students as part of a software engineering class project. My responsibilities focused on study group discovery, membership requests and administrative functionality.
 
-- Implemented study group search in `StudyGroupFinder`.
-- Added the action for sending a membership request and showing its status for each group.
-- Updated the administrator welcome screen.
+- Implemented case-insensitive study group search and filtering by course code, title and category.
+- Developed membership request functionality, allowing students to request access to study groups and track their request status.
+- Contributed to the administrator welcome screen and user interface.
 
-## How group requests work
+## How Group Requests Work
 
-For example, two study groups might meet at different times for `SEG2105`. Searching for the course brings up both groups. If a student requests to join one, its status changes to **Pending** while the other group remains available. The group leader can then accept or decline the request.
+Students can search for study groups associated with a specific course. When multiple groups are available, students can compare meeting times and locations before requesting to join.
 
-## Running the app
+Once a request is submitted, its status changes to **Pending**. The group leader can then approve or decline the request.
 
-Open the project root in Android Studio, sync Gradle, and run the **app** configuration on an Android device or emulator. Sign-in and shared data require a configured Firebase project with Authentication and Cloud Firestore.
+## Running the Application
 
-To build a debug APK in Windows PowerShell, run `.\gradlew.bat assembleDebug` from the project root.
+1. Clone the repository.
+2. Open the project in Android Studio.
+3. Sync Gradle dependencies.
+4. Configure Firebase Authentication and Cloud Firestore.
+5. Run the application on an Android device or emulator.
 
-## Design notes
+To build a debug APK using Windows PowerShell, run the following command from the project root.
 
-- [UML class diagram](docs/StudyHub_UML.svg) · [PlantUML source](docs/StudyHub_UML.puml)
-- A user’s roles are assigned separately from the user account, so one account can hold multiple roles.
-- A group’s capacity counts student members only. A group with five spots can include five students plus the leader.
-- Known limitation: deleting a user in the app does not free the email address for another registration.
+`.\gradlew.bat assembleDebug`
 
+## Design Notes
+
+- [UML Class Diagram](docs/StudyHub_UML.svg) · [PlantUML Source](docs/StudyHub_UML.puml)
+- User roles are managed independently, allowing a single account to hold multiple roles.
+- Group capacity excludes the group leader. A group with five available spots can accommodate five students plus the leader.
+- Known limitation: deleting a user in the application does not release their email address for another registration.
