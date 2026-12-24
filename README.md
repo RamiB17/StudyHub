@@ -1,32 +1,31 @@
-# Study Hub App Group 81
+# StudyHub
 
-## Students Contributing to this project
+StudyHub is an Android app for organizing coursework and finding study partners. Students can track assignments, search for groups by course code, and request a spot in a group that fits their schedule.
 
-| Name | Student Number | Github Username |
-| :--- | :---: | :--- |
-| Jean-François Gamache | 300420444 | 8x5y1a  |
-| Mikey Gebara | 300496010 | MikeyG223  |
-| Rami Badran | 300475926 | RamiB17  |
-| Ismael Abed Ali | 300471260 | ismaelabd  |
-| Ibrahima Badiane | 300380670 | Ibrahim-44|
+**Kotlin · Jetpack Compose · Firebase Authentication · Cloud Firestore**
 
-## Github Repository
+## My contributions
 
-https://github.com/SEG2105-Garzon-uOttawa/seg2105f26-group_81_project
+I’m [Rami Badran](https://github.com/RamiB17). I worked on the student side of group discovery and membership requests as part of a five-person team at the University of Ottawa (SEG2105, Fall 2026).
 
-You can find our UML code (.puml) in /docs/StudyHub_UML.puml and the rendered diagram in /docs/StudyHub_UML.svg
+- Implemented study group search in `StudyGroupFinder`.
+- Added the action for sending a membership request and showing its status for each group.
+- Updated the administrator welcome screen.
 
-The final report (Deliverable 4) is in /docs/final-report/report.html. The debug APK is built with `./gradlew assembleDebug` and submitted as `group81_debug_apk.apk`.
+## How group requests work
 
-## Notes
+For example, two study groups might meet at different times for `SEG2105`. Searching for the course brings up both groups. If a student requests to join one, its status changes to **Pending** while the other group remains available. The group leader can then accept or decline the request.
 
-After deleting a user, it is not possible to re-use an account email for a new account due to limitation of Firebase Authentication implementation. 
+## Running the app
 
-For the UML, our implementation does not use generalization between User and individual roles. Instead, roles are handled separately from the User class, allowing users to be assigned roles dynamically.
+Open the project root in Android Studio, sync Gradle, and run the **app** configuration on an Android device or emulator. Sign-in and shared data require a configured Firebase project with Authentication and Cloud Firestore.
 
-This approach provides greater scalability and flexibility, as new roles and permissions can be introduced or modified without significantly changing the existing class structure or refactoring large portions of the codebase. It also separates user information from access-control logic, making the system easier to maintain and extend.
+To build a debug APK in Windows PowerShell, run `.\gradlew.bat assembleDebug` from the project root.
 
+## Design notes
 
-## Assumption
+- [UML class diagram](docs/StudyHub_UML.svg) · [PlantUML source](docs/StudyHub_UML.puml)
+- A user’s roles are assigned separately from the user account, so one account can hold multiple roles.
+- A group’s capacity counts student members only. A group with five spots can include five students plus the leader.
+- Known limitation: deleting a user in the app does not free the email address for another registration.
 
-We assume that for a study group with capacity 5. There can be 5 members + 1 (the student lead). We do not count the group leader as a member of the group.
