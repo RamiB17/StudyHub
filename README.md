@@ -6,7 +6,7 @@ StudyHub is an Android app for organizing coursework and finding study partners.
 
 ## My contributions
 
-I’m [Rami Badran](https://github.com/RamiB17). I worked on the student side of group discovery and membership requests as part of a five-person team at the University of Ottawa (SEG2105, Fall 2026).
+I’m [Rami Badran](https://github.com/RamiB17). I worked on the student side of group discovery and membership requests as part of a five-person team.
 
 - Implemented study group search in `StudyGroupFinder`.
 - Added the action for sending a membership request and showing its status for each group.
