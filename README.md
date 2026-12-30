@@ -1,18 +1,41 @@
 # StudyHub
 
-Four classmates and I built StudyHub for a software engineering course at uOttawa. It’s an Android app that helps students keep track of assignments and find study groups.
+StudyHub is an Android app that helps students organize their coursework and find classmates to study with. Four classmates and I built it for a software engineering course at the University of Ottawa.
 
-## What I Worked On
+## Why we built it
 
-- Built the search for groups by course code, title or category
-- Let students send and track requests to join a group
-- Helped build the admin dashboard
+Finding someone in the same course is only part of organizing a study group. You also need to know when the group meets and whether there’s room to join. We wanted students to be able to check those details and send a request in one place.
+
+## Features
+
+- Create courses and keep track of assignments
+- Browse study groups and check availability
+- Request to join a group and see whether the request is still pending
+- Approve or decline requests as a group leader
+- Manage users, course categories and groups as an administrator
+
+## What I worked on
+
+I worked mainly on how students find and join groups.
+
+- I built the search so students can find groups by course code, title or category. For example, searching for `iti1121` also finds `ITI1121`.
+- I added the option to request a spot in a group and check the status of that request.
+- I also helped build the admin welcome screen.
 
 ## Technologies
 
-Kotlin, Jetpack Compose, Firebase Authentication and Cloud Firestore
+- Kotlin and Jetpack Compose
+- Firebase Authentication and Cloud Firestore
+- Android Studio
 
-[UML diagram](docs/StudyHub_UML.svg) · [PlantUML source](docs/StudyHub_UML.puml)
+## How to run it
+
+1. Download or clone the repository and open it in Android Studio.
+2. To use your own Firebase project, register the Android app as `com.example.studyhub`, enable email and password sign-in, and set up Cloud Firestore. Put your `google-services.json` file in the `app` folder.
+3. Sync the project with Gradle.
+4. Select a device or emulator running Android 16 (API 36) or later and click **Run**.
+
+[UML class diagram](docs/StudyHub_UML.svg) · [PlantUML source](docs/StudyHub_UML.puml)
 
 ## Screenshots
 
